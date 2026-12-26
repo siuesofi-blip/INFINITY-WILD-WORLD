@@ -19,6 +19,8 @@ var stage_exit_near := false
 var boss_defeated := false
 var stage_completed := false
 var stage_exit_gate: Node3D
+var gate_left: Node3D
+var gate_right: Node3D
 var stage_complete_label: Label
 var loot_collected_count := 0
 
@@ -626,6 +628,26 @@ func _build_stage_exit() -> void:
 	lintel.position.y = 4.15
 	lintel.material_override = dark_stone
 	stage_exit_gate.add_child(lintel)
+	for side in [-1.0, 1.0]:
+		var hinge := Node3D.new()
+		hinge.name = "GateHingeLeft" if side < 0.0 else "GateHingeRight"
+		hinge.position = Vector3(side * 1.08, 1.55, 0.12)
+		var door := MeshInstance3D.new()
+		var door_mesh := BoxMesh.new()
+		door_mesh.size = Vector3(1.08, 3.05, 0.22)
+		door.mesh = door_mesh
+		door.position.x = -side * 0.54
+		var door_material := StandardMaterial3D.new()
+		door_material.albedo_color = Color(0.095, 0.075, 0.06)
+		door_material.metallic = 0.48
+		door_material.roughness = 0.62
+		door.material_override = door_material
+		hinge.add_child(door)
+		stage_exit_gate.add_child(hinge)
+		if side < 0.0:
+			gate_left = hinge
+		else:
+			gate_right = hinge
 	var seal_mesh := MeshInstance3D.new()
 	var seal_sphere := SphereMesh.new()
 	seal_sphere.radius = 1.05
@@ -647,6 +669,17 @@ func _build_stage_exit() -> void:
 	trigger.body_exited.connect(_on_stage_exit_exited)
 	stage_exit_gate.add_child(trigger)
 
+func _open_stage_gate() -> void:
+	var tween := create_tween()
+	tween.set_parallel(true)
+	if is_instance_valid(gate_left):
+		tween.tween_property(gate_left, "rotation:y", -1.12, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(gate_right):
+		tween.tween_property(gate_right, "rotation:y", 1.12, 1.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	var seal := stage_exit_gate.get_node_or_null("GateSeal") as MeshInstance3D
+	if is_instance_valid(seal):
+		tween.tween_property(seal, "scale", Vector3(0.01, 0.01, 0.01), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+
 func _on_enemy_defeated(is_boss: bool) -> void:
 	if not is_boss:
 		return
@@ -658,6 +691,7 @@ func _on_enemy_defeated(is_boss: bool) -> void:
 	if save_error != OK:
 		push_warning("Could not save Gravewarden defeat: %s" % save_error)
 	if is_instance_valid(stage_exit_gate):
+		_open_stage_gate()
 		var seal := stage_exit_gate.get_node_or_null("GateSeal") as MeshInstance3D
 		if seal and seal.material_override is StandardMaterial3D:
 			var open_mat := StandardMaterial3D.new()

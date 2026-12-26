@@ -8,7 +8,8 @@ This is the native Godot project in the godot_project folder. The older browser 
 - Expanded 180×180 ash-forest ground, scattered ruins, dead trees, crypt entrance, watchtower and ritual monoliths.
 - Rest shrine interaction (keyboard E / touch button), full health/stamina/mana recovery, two-potion refill (up to five), save and enemy reset.
 - Three persistent sword upgrade tiers purchased with souls at the shrine; each tier improves melee damage and visibly refines the blade.
-- A sealed first-stage exit gate that opens only after defeating the Gravewarden; boss defeat and stage completion persist across reloads, and the defeated boss does not respawn when resting or dying.
+- A sealed first-stage exit gate with two animated doors that swing open only after defeating the Gravewarden; boss defeat and stage completion persist across reloads, and the defeated boss does not respawn when resting or dying.
+- Enemy defeat reactions now include a short visual collapse animation, safely cancelled when the encounter resets.
 - Gravewarden encounter now has a readable frontal sweep, a wide radial ground slam and a forward charge, with a distinct second phase.
 - SOFIAN movement, stamina, dodge, melee attacks, target lock and touch movement.
 - Jumping, gravity, fall-damage calculation and knockback reactions.

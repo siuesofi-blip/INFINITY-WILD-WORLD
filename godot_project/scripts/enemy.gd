@@ -23,6 +23,7 @@ var animation_clock := 0.0
 var base_visual_height := 1.0
 var charge_timer := 0.0
 var charge_direction := Vector3.ZERO
+var death_tween: Tween
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -335,8 +336,14 @@ func take_damage(amount: float, attacker: Node3D = null) -> void:
 		set_physics_process(false)
 		collision_layer = 0
 		collision_mask = 0
-		visible = false
 		remove_from_group("enemies")
+		if is_instance_valid(visual):
+			death_tween = create_tween()
+			death_tween.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.62).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+			death_tween.tween_callback(func() -> void: visible = false)
+		else:
+			visible = false
+
 
 func reset_encounter() -> void:
 	health = max_health
@@ -348,6 +355,11 @@ func reset_encounter() -> void:
 	charge_timer = 0.0
 	charge_direction = Vector3.ZERO
 	defeated = false
+	if is_instance_valid(death_tween):
+		death_tween.kill()
+	death_tween = null
+	if is_instance_valid(visual):
+		visual.scale = Vector3.ONE
 	global_position = spawn_position
 	velocity = Vector3.ZERO
 	impact_velocity = Vector3.ZERO
