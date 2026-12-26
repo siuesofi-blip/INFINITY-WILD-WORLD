@@ -512,31 +512,178 @@ func _build_ui() -> void:
 	hud.add_child(hint)
 	_build_mobile_controls()
 
-func _build_mobile_controls() -> void:
-	# Three compact rows keep the left side clear for the virtual movement area.
-	var actions := [
-		["هجوم", "attack"], ["تفادي", "dodge"], ["هدف", "lock_target"], ["قفز", "jump"],
-		["ثقيل", "heavy_attack"], ["صد", "parry"], ["جرعة", "use_potion"], ["سحر", "cast_spell"],
-		["راحة", "interact"], ["سيف", "upgrade_weapon"], ["درع", "upgrade_armor"], ["حقيبة", "toggle_inventory"]
-	]
-	for i in range(actions.size()):
-		var row := int(i / 4)
-		var column := i % 4
-		var offset := Vector2(-68.0 - float(3 - column) * 70.0, -58.0 - float(row) * 62.0)
-		_add_action_button(actions[i][0], actions[i][1], offset, Vector2(64, 54))
+var move_pad: Control
+var move_knob: Control
+var joystick_touch_id := -1
+var joystick_mouse_down := false
 
-func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
+func _build_mobile_controls() -> void:
+	# Left: dedicated floating-style movement pad.
+	move_pad = Control.new()
+	move_pad.name = "MovementJoystick"
+	move_pad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	move_pad.position = Vector2(34, -194)
+	move_pad.size = Vector2(164, 164)
+	move_pad.mouse_filter = Control.MOUSE_FILTER_STOP
+	move_pad.gui_input.connect(_on_move_pad_input)
+	hud.add_child(move_pad)
+	var pad_base := Panel.new()
+	pad_base.position = Vector2(4, 4)
+	pad_base.size = Vector2(156, 156)
+	pad_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var base_style := StyleBoxFlat.new()
+	base_style.bg_color = Color(0.035, 0.045, 0.06, 0.62)
+	base_style.border_color = Color(0.72, 0.64, 0.48, 0.72)
+	base_style.set_border_width_all(2)
+	base_style.set_corner_radius_all(78)
+	base_style.shadow_color = Color(0, 0, 0, 0.35)
+	base_style.shadow_size = 9
+	pad_base.add_theme_stylebox_override("panel", base_style)
+	move_pad.add_child(pad_base)
+	var pad_ring := Panel.new()
+	pad_ring.position = Vector2(29, 29)
+	pad_ring.size = Vector2(106, 106)
+	pad_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ring_style := StyleBoxFlat.new()
+	ring_style.bg_color = Color(0.16, 0.17, 0.18, 0.30)
+	ring_style.border_color = Color(0.82, 0.72, 0.52, 0.22)
+	ring_style.set_border_width_all(1)
+	ring_style.set_corner_radius_all(53)
+	pad_ring.add_theme_stylebox_override("panel", ring_style)
+	move_pad.add_child(pad_ring)
+	move_knob = Panel.new()
+	move_knob.position = Vector2(53, 53)
+	move_knob.size = Vector2(58, 58)
+	move_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var knob_style := StyleBoxFlat.new()
+	knob_style.bg_color = Color(0.64, 0.49, 0.29, 0.92)
+	knob_style.border_color = Color(0.96, 0.84, 0.61, 0.95)
+	knob_style.set_border_width_all(2)
+	knob_style.set_corner_radius_all(29)
+	knob_style.shadow_color = Color(0, 0, 0, 0.5)
+	knob_style.shadow_size = 7
+	move_knob.add_theme_stylebox_override("panel", knob_style)
+	move_pad.add_child(move_knob)
+	var move_label := Label.new()
+	move_label.text = "MOVE"
+	move_label.position = Vector2(53, 126)
+	move_label.size = Vector2(58, 22)
+	move_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	move_label.add_theme_font_size_override("font_size", 10)
+	move_label.add_theme_color_override("font_color", Color(0.9, 0.84, 0.72, 0.7))
+	move_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	move_pad.add_child(move_label)
+
+	# Right: combat cluster. Attack is the largest and easiest to reach.
+	_add_action_button("⚔\nهجوم", "attack", Vector2(-112, -142), Vector2(88, 88), "primary")
+	_add_action_button("تفادي", "dodge", Vector2(-216, -98), Vector2(66, 66), "combat")
+	_add_action_button("ثقيل", "heavy_attack", Vector2(-116, -244), Vector2(70, 70), "combat")
+	_add_action_button("صد", "parry", Vector2(-24, -98), Vector2(62, 62), "combat")
+	_add_action_button("قفز", "jump", Vector2(-24, -174), Vector2(62, 62), "combat")
+	_add_action_button("هدف", "lock_target", Vector2(-216, -174), Vector2(58, 58), "utility")
+	_add_action_button("جرعة", "use_potion", Vector2(-216, -244), Vector2(58, 58), "utility")
+	_add_action_button("سحر", "cast_spell", Vector2(-28, -248), Vector2(64, 64), "magic")
+
+	# Context / inventory controls are kept high on the right, away from combat.
+	_add_action_button("حقيبة", "toggle_inventory", Vector2(-76, 18), Vector2(62, 48), "utility", true)
+	_add_action_button("راحة", "interact", Vector2(-144, 18), Vector2(62, 48), "utility", true)
+	_add_action_button("سيف", "upgrade_weapon", Vector2(-212, 18), Vector2(62, 48), "utility", true)
+	_add_action_button("درع", "upgrade_armor", Vector2(-280, 18), Vector2(62, 48), "utility", true)
+
+	var camera_hint := Label.new()
+	camera_hint.text = "اسحب هنا لتحريك الكاميرا"
+	camera_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	camera_hint.position = Vector2(-130, -28)
+	camera_hint.size = Vector2(260, 22)
+	camera_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	camera_hint.add_theme_font_size_override("font_size", 12)
+	camera_hint.add_theme_color_override("font_color", Color(0.88, 0.82, 0.70, 0.58))
+	camera_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(camera_hint)
+
+func _on_move_pad_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and joystick_touch_id == -1:
+			joystick_touch_id = event.index
+			_update_joystick(event.position)
+		elif not event.pressed and event.index == joystick_touch_id:
+			joystick_touch_id = -1
+			_reset_joystick()
+	elif event is InputEventScreenDrag and event.index == joystick_touch_id:
+		_update_joystick(event.position)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		joystick_mouse_down = event.pressed
+		if joystick_mouse_down:
+			_update_joystick(event.position)
+		else:
+			_reset_joystick()
+	elif event is InputEventMouseMotion and joystick_mouse_down:
+		_update_joystick(event.position)
+
+func _update_joystick(local_position: Vector2) -> void:
+	if not is_instance_valid(move_pad) or not is_instance_valid(player):
+		return
+	var center := move_pad.size * 0.5
+	var displacement := (local_position - center).limit_length(48.0)
+	player.touch_move = (displacement / 48.0).limit_length(1.0)
+	if is_instance_valid(move_knob):
+		move_knob.position = center + displacement - move_knob.size * 0.5
+
+func _reset_joystick() -> void:
+	if is_instance_valid(player):
+		player.touch_move = Vector2.ZERO
+	if is_instance_valid(move_knob):
+		move_knob.position = (move_pad.size - move_knob.size) * 0.5
+
+func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2, style_kind: String = "combat", compact: bool = false) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = button_size
 	button.size = button_size
-	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT if not compact else Control.PRESET_TOP_RIGHT)
 	button.position = offset
-	button.add_theme_font_size_override("font_size", 15)
-	button.modulate = Color(0.82, 0.78, 0.72, 0.92)
+	button.add_theme_font_size_override("font_size", 15 if not compact else 12)
+	button.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.86))
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.82, 0.56))
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	var fill := Color(0.11, 0.13, 0.16, 0.91)
+	var edge := Color(0.62, 0.56, 0.43, 0.88)
+	if style_kind == "primary":
+		fill = Color(0.34, 0.12, 0.075, 0.96)
+		edge = Color(0.98, 0.61, 0.30, 0.98)
+	elif style_kind == "magic":
+		fill = Color(0.12, 0.16, 0.27, 0.94)
+		edge = Color(0.46, 0.65, 0.95, 0.94)
+	elif style_kind == "utility":
+		fill = Color(0.075, 0.085, 0.10, 0.86)
+		edge = Color(0.48, 0.46, 0.40, 0.72)
+	var normal := _make_button_style(fill, edge, 2 if style_kind == "primary" else 1, 22 if style_kind == "primary" else 17)
+	var hover := _make_button_style(fill.lightened(0.18), edge.lightened(0.16), 2, 20)
+	var pressed := _make_button_style(fill.darkened(0.28), edge, 3, 18)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", normal)
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))
 	hud.add_child(button)
+
+func _make_button_style(fill: Color, edge: Color, border_width: int, radius: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = edge
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(radius)
+	style.shadow_color = Color(0, 0, 0, 0.38)
+	style.shadow_size = 6
+	style.shadow_offset = Vector2(0, 3)
+	style.content_margin_left = 4.0
+	style.content_margin_right = 4.0
+	style.content_margin_top = 3.0
+	style.content_margin_bottom = 3.0
+	return style
 
 func _press_action(action: String) -> void:
 	Input.action_press(action)

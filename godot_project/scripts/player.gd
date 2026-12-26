@@ -23,9 +23,10 @@ var visual: Node3D
 var locked_target: Node3D
 var lock_scan_timer := 0.0
 var attack_number := 0
-var move_touch_id := -1
-var move_touch_origin := Vector2.ZERO
 var touch_move := Vector2.ZERO
+var camera_touch_id := -1
+var camera_drag_sensitivity := 0.006
+var camera_pitch_sensitivity := 0.004
 var checkpoint_position := Vector3(0, 1.0, 8)
 var fall_start_y := 0.0
 var was_on_floor := true
@@ -306,18 +307,37 @@ func _apply_weapon_appearance() -> void:
 	weapon_blade.material_override = blade_material
 	weapon_blade.scale = Vector3(1.0 + weapon_level * 0.04, 1.0 + weapon_level * 0.08, 1.0)
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
+	# The middle of the screen is reserved for camera orbit. GUI controls and
+	# the left movement pad consume their own touches before they reach here.
+	var viewport_size := get_viewport().get_visible_rect().size
 	if event is InputEventScreenTouch:
-		if event.pressed and event.position.x < get_viewport().get_visible_rect().size.x * 0.42 and move_touch_id == -1:
-			move_touch_id = event.index
-			move_touch_origin = event.position
-			touch_move = Vector2.ZERO
-		elif not event.pressed and event.index == move_touch_id:
-			move_touch_id = -1
-			touch_move = Vector2.ZERO
-	elif event is InputEventScreenDrag and event.index == move_touch_id:
-		var delta_touch: Vector2 = event.position - move_touch_origin
-		touch_move = (delta_touch / 85.0).limit_length(1.0)
+		if event.pressed and camera_touch_id == -1:
+			var normalized_x := event.position.x / maxf(1.0, viewport_size.x)
+			var normalized_y := event.position.y / maxf(1.0, viewport_size.y)
+			if normalized_x >= 0.27 and normalized_x <= 0.76 and normalized_y >= 0.12 and normalized_y <= 0.92:
+				camera_touch_id = event.index
+		elif not event.pressed and event.index == camera_touch_id:
+			camera_touch_id = -1
+	elif event is InputEventScreenDrag and event.index == camera_touch_id:
+		_rotate_camera_from_drag(event.relative)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			camera_touch_id = -2
+		elif camera_touch_id == -2:
+			camera_touch_id = -1
+	elif event is InputEventMouseMotion and camera_touch_id == -2:
+		_rotate_camera_from_drag(event.relative)
+
+func _rotate_camera_from_drag(drag: Vector2) -> void:
+	if not is_instance_valid(camera_rig):
+		return
+	camera_rig.rotation.y -= drag.x * camera_drag_sensitivity
+	camera_rig.rotation.x = clampf(
+		camera_rig.rotation.x + drag.y * camera_pitch_sensitivity,
+		deg_to_rad(-18.0),
+		deg_to_rad(22.0)
+	)
 
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
@@ -345,6 +365,13 @@ func _physics_process(delta: float) -> void:
 	if touch_move.length() > 0.08:
 		input = touch_move
 	var direction := Vector3(input.x, 0, input.y)
+	if is_instance_valid(camera_rig) and not is_instance_valid(locked_target):
+		var camera_right := camera_rig.global_transform.basis.x
+		var camera_forward := -camera_rig.global_transform.basis.z
+		camera_right.y = 0.0
+		camera_forward.y = 0.0
+		if camera_right.length() > 0.01 and camera_forward.length() > 0.01:
+			direction = (camera_right.normalized() * input.x + camera_forward.normalized() * -input.y).normalized()
 	if is_instance_valid(locked_target):
 		var to_target := locked_target.global_position - global_position
 		to_target.y = 0
@@ -357,6 +384,8 @@ func _physics_process(delta: float) -> void:
 	elif direction.length() > 0.1:
 		direction = direction.normalized()
 		rotation.y = lerp_angle(rotation.y, atan2(-direction.x, -direction.z), delta * 10.0)
+		if is_instance_valid(camera_rig):
+			camera_rig.rotation.y = lerp_angle(camera_rig.rotation.y, 0.0, delta * 1.8)
 
 	var speed := dodge_speed if dodge_timer > 0.0 else move_speed
 	velocity.x = direction.x * speed
