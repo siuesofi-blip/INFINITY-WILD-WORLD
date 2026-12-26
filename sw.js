@@ -1,4 +1,4 @@
-const CACHE='infinity-shell-v3';
+const CACHE='infinity-shell-v4';
 const LOCAL=['./','./index.html','./style.css','./game.js','./world-data.js','./manifest.webmanifest','./icon.svg'];
 const REMOTE='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(LOCAL);try{await c.add(REMOTE)}catch(e){}await self.skipWaiting()})()));
