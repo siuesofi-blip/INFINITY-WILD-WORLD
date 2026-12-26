@@ -77,6 +77,44 @@ func _build_environment() -> void:
 			_make_dead_tree(Vector3(x, 0, z), i)
 	_build_first_stage_path()
 	_build_checkpoint()
+	_build_physics_props()
+
+
+func _build_physics_props() -> void:
+	# A small number of simulated props keeps mobile physics affordable.
+	for i in range(12):
+		var prop := RigidBody3D.new()
+		prop.name = "PhysicsDebris_%02d" % i
+		prop.mass = 1.2 if i % 3 == 0 else 2.8
+		prop.linear_damp = 1.4
+		prop.angular_damp = 2.0
+		var mesh_instance := MeshInstance3D.new()
+		var collision_shape := CollisionShape3D.new()
+		if i % 3 == 0:
+			var barrel := CylinderMesh.new()
+			barrel.top_radius = 0.38
+			barrel.bottom_radius = 0.38
+			barrel.height = 0.85
+			mesh_instance.mesh = barrel
+			var cylinder_shape := CylinderShape3D.new()
+			cylinder_shape.radius = 0.38
+			cylinder_shape.height = 0.85
+			collision_shape.shape = cylinder_shape
+		else:
+			var crate := BoxMesh.new()
+			crate.size = Vector3(0.8, 0.8, 0.8)
+			mesh_instance.mesh = crate
+			var box_shape := BoxShape3D.new()
+			box_shape.size = Vector3(0.8, 0.8, 0.8)
+			collision_shape.shape = box_shape
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.19, 0.12, 0.075) if i % 3 == 0 else Color(0.25, 0.22, 0.18)
+		mat.roughness = 0.92
+		mesh_instance.material_override = mat
+		prop.add_child(mesh_instance)
+		prop.add_child(collision_shape)
+		prop.position = Vector3(-7.0 + float(i % 4) * 4.5, 0.65, -4.0 - float(i / 4) * 5.0)
+		add_child(prop)
 
 func _make_ruin(pos: Vector3, seed: int) -> void:
 	var mesh := MeshInstance3D.new()
