@@ -196,7 +196,7 @@ func _build_creature() -> void:
 		crown_mesh.bottom_radius = 0.72
 		crown_mesh.height = 0.28
 		crown.mesh = crown_mesh
-		crown.position.y = 2.15
+		crown.position.y = body_height * 0.49 + 0.22
 		var crown_mat := StandardMaterial3D.new()
 		crown_mat.albedo_color = Color(0.22, 0.16, 0.08)
 		crown_mat.metallic = 0.85
