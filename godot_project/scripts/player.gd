@@ -492,5 +492,7 @@ func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO, attacker: Nod
 		global_position = checkpoint_position
 		for enemy in get_tree().get_nodes_in_group("enemies"):
 			if enemy.has_method("reset_encounter"):
-				enemy.reset_encounter()
+				var keep_defeated_boss := bool(enemy.get("is_boss")) and bool(enemy.get("defeated"))
+				if not keep_defeated_boss:
+					enemy.reset_encounter()
 		_save_progress()

@@ -21,9 +21,7 @@ var stage_exit_gate: Node3D
 var stage_complete_label: Label
 var loot_collected_count := 0
 
-func _ready() -> void:
-	_build_environment()
-	_build_player()
+		_build_player()
 	_build_enemies()
 	_build_stage_exit()
 	_build_loot_pickups()
@@ -36,7 +34,7 @@ func _process(_delta: float) -> void:
 		mana_bar.value = player.mana
 	if is_instance_valid(boss) and boss_bar:
 		boss_bar.value = boss.health
-		var boss_visible := player.global_position.distance_to(boss.global_position) < 23.0 or boss.health < boss.max_health
+		var boss_visible := not boss_defeated and (player.global_position.distance_to(boss.global_position) < 23.0 or boss.health < boss.max_health)
 		boss_bar.visible = boss_visible
 		if boss_bar.get_parent().has_node("BossTitle"):
 			var title := boss_bar.get_parent().get_node("BossTitle") as Label
@@ -404,8 +402,11 @@ func _rest_at_checkpoint() -> void:
 		return
 	player.activate_checkpoint(Vector3(0, 0, 5.0))
 	for enemy in enemies:
-		if is_instance_valid(enemy) and enemy.has_method("reset_encounter"):
-			enemy.reset_encounter()
+		if not is_instance_valid(enemy) or not enemy.has_method("reset_encounter"):
+			continue
+		if enemy == boss and boss_defeated:
+			continue
+		enemy.reset_encounter()
 	if message_label:
 		message_label.text = "استعدت قواك — الأعداء عادوا إلى مواقعهم"
 
@@ -502,6 +503,12 @@ func _on_enemy_defeated(is_boss: bool) -> void:
 	if not is_boss:
 		return
 	boss_defeated = true
+	var progress := ConfigFile.new()
+	progress.load("user://infinity_save.cfg")
+	progress.set_value("progress", "boss_defeated", true)
+	var save_error := progress.save("user://infinity_save.cfg")
+	if save_error != OK:
+		push_warning("Could not save Gravewarden defeat: %s" % save_error)
 	if is_instance_valid(stage_exit_gate):
 		var seal := stage_exit_gate.get_node_or_null("GateSeal") as MeshInstance3D
 		if seal and seal.material_override is StandardMaterial3D:
@@ -532,6 +539,7 @@ func _complete_first_stage() -> void:
 	stage_completed = true
 	var config := ConfigFile.new()
 	config.load("user://infinity_save.cfg")
+	config.set_value("progress", "boss_defeated", true)
 	config.set_value("progress", "first_stage_complete", true)
 	var error := config.save("user://infinity_save.cfg")
 	if error != OK:

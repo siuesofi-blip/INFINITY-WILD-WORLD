@@ -7,7 +7,7 @@ This is the native Godot project in the godot_project folder. The older browser 
 - Landscape 3D third-person scene for the Ash Forest and Guardian Graveyard.
 - Expanded 180×180 ash-forest ground, scattered ruins, dead trees, crypt entrance, watchtower and ritual monoliths.
 - Rest shrine interaction (keyboard E / touch button), full health/stamina/mana recovery, two-potion refill (up to five), save and enemy reset.
-- A sealed first-stage exit gate that opens only after defeating the Gravewarden; interact at the gate to mark the stage complete and save the milestone.
+- A sealed first-stage exit gate that opens only after defeating the Gravewarden; boss defeat and stage completion persist across reloads, and the defeated boss does not respawn when resting or dying.
 - Gravewarden encounter now has a readable frontal sweep, a wide radial ground slam and a forward charge, with a distinct second phase.
 - SOFIAN movement, stamina, dodge, melee attacks, target lock and touch movement.
 - Jumping, gravity, fall-damage calculation and knockback reactions.
