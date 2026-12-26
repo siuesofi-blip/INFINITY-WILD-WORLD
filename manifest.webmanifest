@@ -9,5 +9,13 @@
   "orientation": "landscape",
   "background_color": "#08090d",
   "theme_color": "#090a10",
-  "description": "Dark fantasy third-person action adventure game."
+  "description": "Dark fantasy third-person action adventure game.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
