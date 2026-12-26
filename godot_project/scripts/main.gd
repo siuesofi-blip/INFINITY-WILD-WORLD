@@ -166,7 +166,301 @@ func _build_environment() -> void:
 	_build_physics_props()
 	_build_stage_landmarks()
 	_build_lore_relics()
+	_build_ashen_city()
 
+
+
+# The Ashen Reach: a compact explorable settlement built from modular low-cost geometry.
+func _city_material(color: Color, metallic: float = 0.0, roughness: float = 0.9) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
+
+func _city_mesh(parent: Node3D, mesh: Mesh, at: Vector3, material: Material, node_name: String = "CityDetail") -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.name = node_name
+	instance.mesh = mesh
+	instance.position = at
+	instance.material_override = material
+	parent.add_child(instance)
+	return instance
+
+func _city_wall(parent: Node3D, at: Vector3, dimensions: Vector3, material: Material, node_name: String = "CityWall") -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	_city_mesh(body, mesh, Vector3.ZERO, material, "Stonework")
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	body.add_child(collision)
+	body.position = at
+	parent.add_child(body)
+
+func _build_ashen_city() -> void:
+	var city := Node3D.new()
+	city.name = "TheAshenReach_CityDistrict"
+	city.position = Vector3(57.0, 0.0, -49.0)
+	add_child(city)
+	var paving := _city_material(Color(0.19, 0.18, 0.17), 0.08, 0.96)
+	var dark_stone := _city_material(Color(0.105, 0.105, 0.11), 0.18, 0.9)
+	var wall_stone := _city_material(Color(0.27, 0.245, 0.21), 0.04, 0.94)
+	var plaster := _city_material(Color(0.31, 0.255, 0.19), 0.0, 0.98)
+	var roof_mat := _city_material(Color(0.095, 0.075, 0.07), 0.12, 0.86)
+	var timber := _city_material(Color(0.105, 0.055, 0.032), 0.0, 0.92)
+	var gold := _city_material(Color(0.48, 0.31, 0.12), 0.72, 0.32)
+	var window_glow := StandardMaterial3D.new()
+	window_glow.albedo_color = Color(0.95, 0.39, 0.09)
+	window_glow.emission_enabled = true
+	window_glow.emission = Color(0.8, 0.19, 0.035)
+	window_glow.roughness = 0.5
+
+	# Main roads, a broad market square, and a raised central fountain.
+	for road in [
+		[Vector3(0, 0.035, 0), Vector3(13.0, 0.07, 82.0)],
+		[Vector3(0, 0.04, 0), Vector3(82.0, 0.08, 13.0)]
+	]:
+		var road_mesh := BoxMesh.new()
+		road_mesh.size = road[1]
+		_city_mesh(city, road_mesh, road[0], paving, "FlagstoneRoad")
+	var square := BoxMesh.new()
+	square.size = Vector3(29.0, 0.12, 29.0)
+	_city_mesh(city, square, Vector3(0, 0.07, 0), wall_stone, "MarketSquare")
+	for x in range(-5, 6):
+		for z in range(-5, 6):
+			if abs(x) == 5 or abs(z) == 5:
+				var inset := BoxMesh.new()
+				inset.size = Vector3(2.45, 0.035, 2.45)
+				_city_mesh(city, inset, Vector3(float(x) * 2.65, 0.15, float(z) * 2.65), paving, "SquarePaver")
+
+	var fountain := StaticBody3D.new()
+	fountain.name = "CinderheartFountain"
+	fountain.position = Vector3(0, 0, 0)
+	var basin := CylinderMesh.new()
+	basin.top_radius = 3.0
+	basin.bottom_radius = 3.35
+	basin.height = 0.75
+	_city_mesh(fountain, basin, Vector3(0, 0.42, 0), dark_stone, "FountainBasin")
+	var water := CylinderMesh.new()
+	water.top_radius = 2.55
+	water.bottom_radius = 2.55
+	water.height = 0.08
+	var water_mat := StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.025, 0.16, 0.19, 0.88)
+	water_mat.metallic = 0.55
+	water_mat.roughness = 0.18
+	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_city_mesh(fountain, water, Vector3(0, 0.79, 0), water_mat, "DarkWater")
+	var obelisk := CylinderMesh.new()
+	obelisk.top_radius = 0.18
+	obelisk.bottom_radius = 0.34
+	obelisk.height = 3.1
+	_city_mesh(fountain, obelisk, Vector3(0, 2.35, 0), gold, "FountainObelisk")
+	var heart := SphereMesh.new()
+	heart.radius = 0.36
+	heart.height = 0.72
+	var ember := StandardMaterial3D.new()
+	ember.albedo_color = Color(0.55, 0.045, 0.012)
+	ember.emission_enabled = true
+	ember.emission = Color(0.65, 0.035, 0.004)
+	_city_mesh(fountain, heart, Vector3(0, 4.0, 0), ember, "Cinderheart")
+	var fountain_light := OmniLight3D.new()
+	fountain_light.light_color = Color(1.0, 0.22, 0.07)
+	fountain_light.light_energy = 1.0
+	fountain_light.omni_range = 12.0
+	fountain_light.position.y = 3.2
+	fountain.add_child(fountain_light)
+	var fountain_collision := CollisionShape3D.new()
+	var fountain_shape := CylinderShape3D.new()
+	fountain_shape.radius = 3.1
+	fountain_shape.height = 0.8
+	fountain_collision.shape = fountain_shape
+	fountain_collision.position.y = 0.42
+	fountain.add_child(fountain_collision)
+	city.add_child(fountain)
+
+	# Twelve individually placed houses and guild buildings around the market.
+	for i in range(12):
+		var angle := TAU * float(i) / 12.0
+		var radius := 31.0 if i % 2 == 0 else 36.0
+		var location := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		_create_ashen_house(city, location, atan2(-location.x, -location.z), i, plaster, roof_mat, timber, gold, window_glow, dark_stone)
+
+	# Defensive curtain wall with gate opening, buttresses, and two watch towers.
+	for i in range(24):
+		var angle := TAU * float(i) / 24.0
+		var radius := 45.0
+		var pos := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		if abs(pos.z) < 7.5 and pos.x < 0.0:
+			continue
+		var segment := BoxMesh.new()
+		segment.size = Vector3(2.4, 4.8, 1.25)
+		var wall_piece := _city_mesh(city, segment, pos + Vector3(0, 2.4, 0), dark_stone, "OuterCurtainWall")
+		wall_piece.rotation.y = -angle
+		var cap := BoxMesh.new()
+		cap.size = Vector3(2.8, 0.35, 1.55)
+		var cap_piece := _city_mesh(city, cap, pos + Vector3(0, 4.95, 0), gold, "WallCoping")
+		cap_piece.rotation.y = -angle
+	for side in [-1.0, 1.0]:
+		var tower := StaticBody3D.new()
+		tower.name = "AshenReachGateTower"
+		tower.position = Vector3(-45.0, 0.0, side * 10.0)
+		var tower_mesh := CylinderMesh.new()
+		tower_mesh.top_radius = 2.2
+		tower_mesh.bottom_radius = 2.8
+		tower_mesh.height = 10.0
+		_city_mesh(tower, tower_mesh, Vector3(0, 5.0, 0), dark_stone, "TowerStone")
+		var roof := ConeMesh.new()
+		roof.radius = 3.1
+		roof.height = 3.2
+		_city_mesh(tower, roof, Vector3(0, 11.4, 0), roof_mat, "TowerRoof")
+		var slit := BoxMesh.new()
+		slit.size = Vector3(0.18, 1.5, 0.12)
+		_city_mesh(tower, slit, Vector3(0, 6.2, -2.25), window_glow, "ArrowSlit")
+		var tower_col := CollisionShape3D.new()
+		var tower_shape := CylinderShape3D.new()
+		tower_shape.radius = 2.65
+		tower_shape.height = 10.0
+		tower_col.shape = tower_shape
+		tower_col.position.y = 5.0
+		tower.add_child(tower_col)
+		city.add_child(tower)
+
+	# Main gate arch, portcullis bars, and an illuminated city sigil.
+	_city_wall(city, Vector3(-45.0, 5.2, 0.0), Vector3(3.2, 1.0, 17.0), dark_stone, "GateArch")
+	for side in [-1.0, 1.0]:
+		_city_wall(city, Vector3(-45.0, 2.5, side * 7.0), Vector3(3.2, 5.0, 2.0), dark_stone, "GatePier")
+	for i in range(9):
+		var bar := CylinderMesh.new()
+		bar.top_radius = 0.075
+		bar.bottom_radius = 0.075
+		bar.height = 4.2
+		_city_mesh(city, bar, Vector3(-45.0, 2.2, -3.2 + float(i) * 0.8), gold, "PortcullisBar")
+	var sigil := SphereMesh.new()
+	sigil.radius = 0.78
+	sigil.height = 1.56
+	_city_mesh(city, sigil, Vector3(-42.9, 5.4, 0), ember, "CitySigil")
+
+	# Market stalls, awnings, crates and lanterns create lived-in detail.
+	for i in range(6):
+		var stall := Node3D.new()
+		stall.name = "MarketStall_%02d" % i
+		stall.position = Vector3(-11.0 + float(i % 3) * 11.0, 0.0, -10.0 + float(i / 3) * 20.0)
+		var counter := BoxMesh.new()
+		counter.size = Vector3(4.0, 1.0, 2.0)
+		_city_mesh(stall, counter, Vector3(0, 0.55, 0), timber, "MarketCounter")
+		var canopy := BoxMesh.new()
+		canopy.size = Vector3(4.5, 0.18, 2.8)
+		var canopy_mat := _city_material(Color(0.22, 0.055 + float(i % 2) * 0.035, 0.035), 0.0, 0.95)
+		_city_mesh(stall, canopy, Vector3(0, 2.55, 0), canopy_mat, "CanvasAwning")
+		for side in [-1.0, 1.0]:
+			var post := CylinderMesh.new()
+			post.top_radius = 0.09
+			post.bottom_radius = 0.09
+			post.height = 2.6
+			_city_mesh(stall, post, Vector3(side * 1.9, 1.35, 0.95), timber, "AwningPost")
+		var crate := BoxMesh.new()
+		crate.size = Vector3(0.72, 0.72, 0.72)
+		_city_mesh(stall, crate, Vector3(1.0, 1.4, -0.35), gold, "TradeCrate")
+		city.add_child(stall)
+
+	# Street lamps, banners, braziers and benches.
+	for i in range(16):
+		var angle := TAU * float(i) / 16.0
+		var pos := Vector3(cos(angle) * 21.0, 0.0, sin(angle) * 21.0)
+		var lamp := Node3D.new()
+		lamp.position = pos
+		var post := CylinderMesh.new()
+		post.top_radius = 0.11
+		post.bottom_radius = 0.17
+		post.height = 4.0
+		_city_mesh(lamp, post, Vector3(0, 2.0, 0), gold, "LampPost")
+		var flame_mesh := SphereMesh.new()
+		flame_mesh.radius = 0.24
+		flame_mesh.height = 0.48
+		_city_mesh(lamp, flame_mesh, Vector3(0, 4.15, 0), ember, "LanternFlame")
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.32, 0.11)
+		light.light_energy = 0.72
+		light.omni_range = 7.0
+		light.position.y = 4.0
+		lamp.add_child(light)
+		city.add_child(lamp)
+	for i in range(8):
+		var banner := BoxMesh.new()
+		banner.size = Vector3(0.12, 3.4, 1.45)
+		var banner_mat := _city_material(Color(0.16, 0.025, 0.035), 0.0, 0.98)
+		_city_mesh(city, banner, Vector3(-16.0 + float(i) * 4.5, 5.3, -44.0), banner_mat, "BloodRedBanner")
+	for i in range(5):
+		var brazier := Node3D.new()
+		brazier.position = Vector3(-18.0 + float(i) * 9.0, 0.0, 14.0)
+		var bowl := CylinderMesh.new()
+		bowl.top_radius = 0.55
+		bowl.bottom_radius = 0.32
+		bowl.height = 0.7
+		_city_mesh(brazier, bowl, Vector3(0, 1.0, 0), gold, "BrazierBowl")
+		_city_mesh(brazier, SphereMesh.new(), Vector3(0, 1.65, 0), ember, "BrazierFire")
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.19, 0.055)
+		glow.light_energy = 1.1
+		glow.omni_range = 8.0
+		glow.position.y = 1.8
+		brazier.add_child(glow)
+		city.add_child(brazier)
+
+func _create_ashen_house(parent: Node3D, location: Vector3, facing: float, index: int, plaster: Material, roof_mat: Material, timber: Material, gold: Material, window_glow: Material, dark_stone: Material) -> void:
+	var house := Node3D.new()
+	house.name = "AshenHouse_%02d" % index
+	house.position = location
+	house.rotation.y = facing
+	var width := 7.0 + float(index % 3) * 0.8
+	var depth := 7.0 + float(index % 2) * 1.0
+	var height := 5.0 + float(index % 3) * 0.55
+	# Four solid walls leave a real doorway instead of blocking the entrance.
+	_city_wall(house, Vector3(-width * 0.5, height * 0.5, 0), Vector3(0.45, height, depth), plaster, "WestWall")
+	_city_wall(house, Vector3(width * 0.5, height * 0.5, 0), Vector3(0.45, height, depth), plaster, "EastWall")
+	_city_wall(house, Vector3(0, height * 0.5, depth * 0.5), Vector3(width, height, 0.45), plaster, "RearWall")
+	_city_wall(house, Vector3(-width * 0.29, height * 0.5, -depth * 0.5), Vector3(width * 0.42, height, 0.45), plaster, "FrontLeftWall")
+	_city_wall(house, Vector3(width * 0.29, height * 0.5, -depth * 0.5), Vector3(width * 0.42, height, 0.45), plaster, "FrontRightWall")
+	var lintel := BoxMesh.new()
+	lintel.size = Vector3(width * 0.2, 0.35, 0.5)
+	_city_mesh(house, lintel, Vector3(0, 2.35, -depth * 0.5), timber, "DoorLintel")
+	var door := BoxMesh.new()
+	door.size = Vector3(1.35, 2.25, 0.16)
+	_city_mesh(house, door, Vector3(0, 1.12, -depth * 0.5 - 0.08), dark_stone, "HeavyDoor")
+	var roof_left := BoxMesh.new()
+	roof_left.size = Vector3(width * 0.62, 0.38, depth + 1.2)
+	var left := _city_mesh(house, roof_left, Vector3(-width * 0.25, height + 0.85, 0), roof_mat, "RoofSlopeLeft")
+	left.rotation.z = -0.48
+	var roof_right := BoxMesh.new()
+	roof_right.size = Vector3(width * 0.62, 0.38, depth + 1.2)
+	var right := _city_mesh(house, roof_right, Vector3(width * 0.25, height + 0.85, 0), roof_mat, "RoofSlopeRight")
+	right.rotation.z = 0.48
+	var ridge := BoxMesh.new()
+	ridge.size = Vector3(0.35, 0.35, depth + 1.35)
+	_city_mesh(house, ridge, Vector3(0, height + 1.28, 0), timber, "RoofRidge")
+	for side in [-1.0, 1.0]:
+		var window := BoxMesh.new()
+		window.size = Vector3(0.82, 1.05, 0.12)
+		_city_mesh(house, window, Vector3(side * width * 0.31, 2.55, -depth * 0.5 - 0.27), window_glow, "WarmWindow")
+		var frame := BoxMesh.new()
+		frame.size = Vector3(1.08, 1.28, 0.18)
+		var frame_instance := _city_mesh(house, frame, Vector3(side * width * 0.31, 2.55, -depth * 0.5 - 0.34), gold, "WindowFrame")
+		frame_instance.scale = Vector3(1.0, 1.0, 0.45)
+		var beam := BoxMesh.new()
+		beam.size = Vector3(0.18, height + 0.2, 0.22)
+		_city_mesh(house, beam, Vector3(side * width * 0.5, height * 0.5, -depth * 0.5 - 0.28), timber, "FrontTimber")
+	var sign := BoxMesh.new()
+	sign.size = Vector3(1.8, 0.55, 0.14)
+	_city_mesh(house, sign, Vector3(0, 3.65, -depth * 0.5 - 0.42), gold, "GuildSign")
+	var chimney := BoxMesh.new()
+	chimney.size = Vector3(0.8, 1.5, 0.8)
+	_city_mesh(house, chimney, Vector3(width * 0.27, height + 1.25, depth * 0.18), dark_stone, "Chimney")
+	parent.add_child(house)
 
 func _build_world_boundaries() -> void:
 	var half_extent := 87.0

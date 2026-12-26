@@ -247,6 +247,89 @@ func _build_creature() -> void:
 			visual.add_child(spike)
 
 
+	# Distinct creature anatomy: exposed rib plates, bone spurs and faction-specific trophies.
+	if archetype == "corpse_eater":
+		var bone := StandardMaterial3D.new()
+		bone.albedo_color = Color(0.48, 0.43, 0.31)
+		bone.roughness = 0.98
+		for rib in range(4):
+			var rib_mesh := CapsuleMesh.new()
+			rib_mesh.radius = 0.055
+			rib_mesh.height = 0.72
+			var rib_piece := MeshInstance3D.new()
+			rib_piece.mesh = rib_mesh
+			rib_piece.position = Vector3(0.0, -0.22 + float(rib) * 0.16, -body_radius * 0.78)
+			rib_piece.rotation.z = PI * 0.5
+			rib_piece.material_override = bone
+			visual.add_child(rib_piece)
+		for side in [-1.0, 1.0]:
+			var tusk := MeshInstance3D.new()
+			var tusk_mesh := CylinderMesh.new()
+			tusk_mesh.bottom_radius = 0.075
+			tusk_mesh.top_radius = 0.008
+			tusk_mesh.height = 0.34
+			tusk.mesh = tusk_mesh
+			tusk.position = Vector3(side * 0.14, body_height * 0.34, -body_radius * 0.95)
+			tusk.rotation.z = side * 0.28
+			tusk.material_override = bone
+			visual.add_child(tusk)
+	elif archetype == "grave_hunter":
+		var leather := _creature_material(Color(0.035, 0.055, 0.075), 0.12, 0.92)
+		var scarf := MeshInstance3D.new()
+		var scarf_mesh := BoxMesh.new()
+		scarf_mesh.size = Vector3(0.72, 0.18, 0.52)
+		scarf.mesh = scarf_mesh
+		scarf.position = Vector3(0, 0.2, 0.34)
+		scarf.material_override = leather
+		visual.add_child(scarf)
+		for side in [-1.0, 1.0]:
+			var shoulder_blade := MeshInstance3D.new()
+			var blade_mesh := BoxMesh.new()
+			blade_mesh.size = Vector3(0.16, 0.62, 0.22)
+			shoulder_blade.mesh = blade_mesh
+			shoulder_blade.position = Vector3(side * 0.34, 0.42, 0.04)
+			shoulder_blade.rotation.z = side * -0.38
+			shoulder_blade.material_override = armor_material
+			visual.add_child(shoulder_blade)
+	elif archetype == "cursed_knight":
+		var crest := MeshInstance3D.new()
+		var crest_mesh := BoxMesh.new()
+		crest_mesh.size = Vector3(0.16, 0.85, 0.2)
+		crest.mesh = crest_mesh
+		crest.position = Vector3(0, body_height * 0.48 + 0.28, 0.02)
+		crest.material_override = armor_material
+		visual.add_child(crest)
+		for side in [-1.0, 1.0]:
+			var knee_spike := MeshInstance3D.new()
+			var spike_mesh := CylinderMesh.new()
+			spike_mesh.bottom_radius = 0.12
+			spike_mesh.top_radius = 0.012
+			spike_mesh.height = 0.38
+			knee_spike.mesh = spike_mesh
+			knee_spike.position = Vector3(side * 0.22, -0.72, -0.18)
+			knee_spike.rotation.z = side * 0.52
+			knee_spike.material_override = armor_material
+			visual.add_child(knee_spike)
+	if is_boss:
+		var mantle := MeshInstance3D.new()
+		var mantle_mesh := BoxMesh.new()
+		mantle_mesh.size = Vector3(1.42, 1.55, 0.16)
+		mantle.mesh = mantle_mesh
+		mantle.position = Vector3(0, -0.05, 0.54)
+		var mantle_mat := StandardMaterial3D.new()
+		mantle_mat.albedo_color = Color(0.12, 0.018, 0.012)
+		mantle_mat.roughness = 1.0
+		mantle.material_override = mantle_mat
+		visual.add_child(mantle)
+
+
+func _creature_material(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic
+	material.roughness = roughness
+	return material
+
 func _physics_process(delta: float) -> void:
 	if defeated:
 		return
