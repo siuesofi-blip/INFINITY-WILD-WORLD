@@ -174,8 +174,11 @@ func _build_player() -> void:
 	camera_rig.position = Vector3(0, 1.5, 0)
 	player.add_child(camera_rig)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 3.5, 7.5)
-	camera.rotation_degrees.x = -18
+	camera.position = Vector3(0, 3.8, 8.2)
+	camera.rotation_degrees.x = -21
+	camera.fov = 74.0
+	camera.near = 0.08
+	camera.far = 180.0
 	camera.current = true
 	camera_rig.add_child(camera)
 	player.set("camera_rig", camera_rig)

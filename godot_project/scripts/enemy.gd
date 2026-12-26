@@ -17,6 +17,8 @@ var phase_two := false
 var stagger_timer := 0.0
 var attack_flash: MeshInstance3D
 var impact_velocity := Vector3.ZERO
+var animation_clock := 0.0
+var base_visual_height := 1.0
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -76,6 +78,7 @@ func _build_creature() -> void:
 	body.height = body_height
 	visual.mesh = body
 	visual.position.y = 1.0 if is_boss else body_height * 0.58
+	base_visual_height = visual.position.y
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = skin_color
 	skin.metallic = 0.62 if archetype == "cursed_knight" or is_boss else 0.12
@@ -157,6 +160,15 @@ func _physics_process(delta: float) -> void:
 	velocity.z += impact_velocity.z
 	impact_velocity = impact_velocity.move_toward(Vector3.ZERO, 18.0 * delta)
 	move_and_slide()
+	_update_creature_animation(delta)
+
+func _update_creature_animation(delta: float) -> void:
+	animation_clock += delta * (5.5 if Vector2(velocity.x, velocity.z).length() > 0.25 else 1.7)
+	if not is_instance_valid(visual):
+		return
+	var moving := Vector2(velocity.x, velocity.z).length() > 0.25
+	visual.position.y = base_visual_height + sin(animation_clock * 2.0) * (0.075 if moving else 0.018)
+	visual.rotation.z = lerpf(visual.rotation.z, -0.09 if windup_timer > 0.0 else 0.0, delta * 7.0)
 
 func _show_telegraph() -> void:
 	if not is_instance_valid(attack_flash):
@@ -174,6 +186,10 @@ func _show_telegraph() -> void:
 		mat.emission = Color(0.9, 0.04, 0.005)
 		attack_flash.material_override = mat
 		add_child(attack_flash)
+	if is_boss and attack_pattern % 3 == 1:
+		attack_flash.scale = Vector3(1.65, 1.0, 1.65)
+	else:
+		attack_flash.scale = Vector3.ONE
 	attack_flash.visible = true
 
 func _perform_attack() -> void:

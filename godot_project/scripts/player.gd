@@ -30,6 +30,14 @@ var checkpoint_position := Vector3(0, 1.0, 8)
 var fall_start_y := 0.0
 var was_on_floor := true
 var knockback_velocity := Vector3.ZERO
+var left_arm: MeshInstance3D
+var right_arm: MeshInstance3D
+var left_leg: MeshInstance3D
+var right_leg: MeshInstance3D
+var weapon_blade: MeshInstance3D
+var visual_time := 0.0
+var attack_anim_timer := 0.0
+var heavy_anim_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -90,6 +98,10 @@ func _build_body() -> void:
 		arm_mesh.height = 0.72
 		arm.mesh = arm_mesh
 		arm.position = Vector3(side * 0.42, 1.18, -0.015)
+		if side < 0.0:
+			left_arm = arm
+		else:
+			right_arm = arm
 		arm.rotation.z = side * 0.16
 		arm.material_override = armor
 		visual.add_child(arm)
@@ -99,6 +111,10 @@ func _build_body() -> void:
 		leg_mesh.height = 0.82
 		leg.mesh = leg_mesh
 		leg.position = Vector3(side * 0.19, 0.48, 0.015)
+		if side < 0.0:
+			left_leg = leg
+		else:
+			right_leg = leg
 		leg.material_override = armor
 		visual.add_child(leg)
 		var shoulder := MeshInstance3D.new()
@@ -115,6 +131,7 @@ func _build_weapon() -> void:
 	var mesh := BoxMesh.new()
 	mesh.size = Vector3(0.075, 0.92, 0.035)
 	blade.mesh = mesh
+	weapon_blade = blade
 	blade.position = Vector3(0.43, 1.05, -0.32)
 	blade.rotation_degrees.x = -18
 	var metal := StandardMaterial3D.new()
@@ -137,7 +154,10 @@ func _build_weapon() -> void:
 	grip_mesh.height = 0.28
 	grip.mesh = grip_mesh
 	grip.position = Vector3(0.43, 0.42, -0.32)
-	grip.material_override = armor
+	var grip_mat := StandardMaterial3D.new()
+	grip_mat.albedo_color = Color(0.12, 0.075, 0.045)
+	grip_mat.roughness = 0.82
+	grip.material_override = grip_mat
 	visual.add_child(grip)
 
 func _input(event: InputEvent) -> void:
@@ -226,12 +246,14 @@ func _physics_process(delta: float) -> void:
 		stamina_regen_delay = 0.75
 		attack_cooldown = 0.62
 		attack_number += 1
+		attack_anim_timer = 0.22
 		_attack()
 	if Input.is_action_just_pressed("heavy_attack") and heavy_cooldown <= 0.0 and stamina >= 32.0:
 		stamina -= 32.0
 		stamina_regen_delay = 1.0
 		heavy_cooldown = 0.95
 		attack_number += 1
+		heavy_anim_timer = 0.34
 		_heavy_attack()
 	if Input.is_action_just_pressed("use_potion") and potions > 0 and health < max_health:
 		potions -= 1
@@ -242,8 +264,31 @@ func _physics_process(delta: float) -> void:
 		spell_cooldown = 2.2
 		_cast_spell()
 	move_and_slide()
+	_update_combat_animation(delta, direction.length() > 0.1)
+
+func _update_combat_animation(delta: float, moving: bool) -> void:
+	visual_time += delta * (7.2 if moving else 2.0)
+	attack_anim_timer = maxf(0.0, attack_anim_timer - delta)
+	heavy_anim_timer = maxf(0.0, heavy_anim_timer - delta)
 	if visual:
-		visual.position.y = sin(Time.get_ticks_msec() * 0.006) * (0.025 if direction.length() > 0.1 else 0.008)
+		visual.position.y = sin(visual_time * 2.0) * (0.035 if moving else 0.012)
+		visual.rotation.z = lerpf(visual.rotation.z, -0.08 if dodge_timer > 0.0 else 0.0, delta * 10.0)
+	var stride := sin(visual_time) * (0.62 if moving else 0.035)
+	if left_leg:
+		left_leg.rotation.x = stride
+	if right_leg:
+		right_leg.rotation.x = -stride
+	if left_arm:
+		left_arm.rotation.x = -stride * 0.55
+	if right_arm:
+		right_arm.rotation.x = stride * 0.55
+	if weapon_blade:
+		var swing := 0.0
+		if attack_anim_timer > 0.0:
+			swing = -sin((1.0 - attack_anim_timer / 0.22) * PI) * 1.05
+		elif heavy_anim_timer > 0.0:
+			swing = -sin((1.0 - heavy_anim_timer / 0.34) * PI) * 1.45
+		weapon_blade.rotation.x = lerpf(weapon_blade.rotation.x, -0.31 + swing, delta * 20.0)
 
 func _toggle_lock() -> void:
 	if is_instance_valid(locked_target):

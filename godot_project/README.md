@@ -13,6 +13,8 @@ This is the native Godot project in the godot_project folder. The older browser 
 - Soul rewards, three hidden lore relics, persistent soul totals and a recoverable dropped-souls orb after death.
 - Heavy attacks, timed parry with enemy stagger, three healing potions and a regenerating ember spell; keyboard and touch actions.
 - More defined procedural SOFIAN silhouette with arms, legs, shoulder armor and a sword hilt; enemy silhouettes and emissive eyes vary by archetype.
+- Procedural locomotion cycles, dodge lean and light/heavy sword swing motion for SOFIAN; idle/movement motion for enemies.
+- Fixed the sword grip material reference to use its own local material.
 - Twelve lightweight rigid-body props (crates/barrels) that can be pushed by weapon strikes.
 - Touch buttons for attack, dodge, target lock and jump.
 
