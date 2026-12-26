@@ -11,6 +11,7 @@ var message_label: Label
 var boss_bar: ProgressBar
 var health_bar: ProgressBar
 var stamina_bar: ProgressBar
+var mana_bar: ProgressBar
 var souls_label: Label
 var checkpoint_near := false
 var stage_exit_near := false
@@ -32,12 +33,15 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(player):
 		health_bar.value = player.health
 		stamina_bar.value = player.stamina
+		mana_bar.value = player.mana
 	if is_instance_valid(boss) and boss_bar:
 		boss_bar.value = boss.health
 		var boss_visible := player.global_position.distance_to(boss.global_position) < 23.0 or boss.health < boss.max_health
 		boss_bar.visible = boss_visible
 		if boss_bar.get_parent().has_node("BossTitle"):
-			boss_bar.get_parent().get_node("BossTitle").visible = boss_visible
+			var title := boss_bar.get_parent().get_node("BossTitle") as Label
+			title.visible = boss_visible
+			title.text = "حارس المقبرة — المرحلة الثانية" if boss.phase_two else "حارس المقبرة"
 	if souls_label and is_instance_valid(player):
 		souls_label.text = "الأرواح: %d   |   جرعات: %d" % [player.souls, player.potions]
 	if checkpoint_near and Input.is_action_just_pressed("interact"):
@@ -224,7 +228,7 @@ func _build_ui() -> void:
 	add_child(hud)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(22, 20)
-	panel.custom_minimum_size = Vector2(260, 92)
+	panel.custom_minimum_size = Vector2(260, 118)
 	hud.add_child(panel)
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
@@ -243,6 +247,12 @@ func _build_ui() -> void:
 	stamina_bar.show_percentage = false
 	stamina_bar.name = "Stamina"
 	stack.add_child(stamina_bar)
+	mana_bar = ProgressBar.new()
+	mana_bar.max_value = 100
+	mana_bar.value = 100
+	mana_bar.show_percentage = false
+	mana_bar.name = "Mana"
+	stack.add_child(mana_bar)
 	souls_label = Label.new()
 	souls_label.text = "الأرواح: 0"
 	stack.add_child(souls_label)
@@ -276,7 +286,7 @@ func _build_ui() -> void:
 	stage_complete_label.visible = false
 	hud.add_child(stage_complete_label)
 	var hint := Label.new()
-	hint.text = "اسحب يسار الشاشة للحركة  •  هجوم  •  قفز  •  تفادي  •  تثبيت الهدف"
+	hint.text = "اسحب يسار الشاشة للحركة  •  هجوم  •  ثقيل  •  صد  •  تفادي  •  جرعة  •  سحر"
 	hint.position = Vector2(22, 680)
 	hud.add_child(hint)
 	_build_mobile_controls()

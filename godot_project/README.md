@@ -18,7 +18,8 @@ This is the native Godot project in the godot_project folder. The older browser 
 - Procedural locomotion cycles, dodge lean and light/heavy sword swing motion for SOFIAN; idle/movement motion for enemies.
 - Fixed the sword grip material reference to use its own local material.
 - Twelve lightweight rigid-body props (crates/barrels) that can be pushed by weapon strikes.
-- Touch buttons for attack, dodge, target lock and jump.
+- Touch buttons for movement, attack, heavy attack, dodge, target lock, jump, parry, potion, spell and rest interaction.
+- HUD health, stamina and mana bars; boss bar/title appears on approach and identifies the second phase.
 
 ## Honest development status
 
