@@ -226,7 +226,7 @@ func _build_creature() -> void:
 		visual.add_child(core)
 		for side in [-1.0, 1.0]:
 			var horn := MeshInstance3D.new()
-			var horn_mesh := ConeMesh.new()
+			var horn_mesh := CylinderMesh.new()
 			horn_mesh.bottom_radius = 0.12
 			horn_mesh.top_radius = 0.015
 			horn_mesh.height = 0.62
@@ -236,7 +236,7 @@ func _build_creature() -> void:
 			horn.material_override = crown_mat
 			visual.add_child(horn)
 			var spike := MeshInstance3D.new()
-			var spike_mesh := ConeMesh.new()
+			var spike_mesh := CylinderMesh.new()
 			spike_mesh.bottom_radius = 0.16
 			spike_mesh.top_radius = 0.012
 			spike_mesh.height = 0.42
