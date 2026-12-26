@@ -610,6 +610,26 @@ func apply_impact(direction: Vector3, force: float) -> void:
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
 	knockback_velocity += flat * force
 
+func _reset_combat_state_after_death() -> void:
+	velocity = Vector3.ZERO
+	knockback_velocity = Vector3.ZERO
+	dodge_timer = 0.0
+	hurt_timer = 0.0
+	parry_timer = 0.0
+	attack_cooldown = 0.0
+	heavy_cooldown = 0.0
+	spell_cooldown = 0.0
+	attack_anim_timer = 0.0
+	heavy_anim_timer = 0.0
+	stamina_regen_delay = 0.0
+	stamina = max_stamina
+	mana = 100.0
+	was_on_floor = true
+	fall_start_y = global_position.y
+	locked_target = null
+	_clear_lock_marker()
+
+
 func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO, attacker: Node3D = null) -> void:
 	if dodge_timer > 0.0 or hurt_timer > 0.0:
 		return
@@ -633,6 +653,7 @@ func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO, attacker: Nod
 		stamina = max_stamina
 		stamina_regen_delay = 0.0
 		global_position = checkpoint_position
+		_reset_combat_state_after_death()
 		for enemy in get_tree().get_nodes_in_group("enemies"):
 			if enemy.has_method("reset_encounter"):
 				var keep_defeated_boss := bool(enemy.get("is_boss")) and bool(enemy.get("defeated"))

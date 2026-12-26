@@ -40,6 +40,18 @@ func _initialize() -> void:
 		quit(1)
 		return
 
+	player.velocity = Vector3(7.0, 8.0, -4.0)
+	player.knockback_velocity = Vector3(3.0, 0.0, 2.0)
+	player.dodge_timer = 0.2
+	player.hurt_timer = 0.3
+	player.parry_timer = 0.2
+	player.mana = 12.0
+	player.call("_reset_combat_state_after_death")
+	if player.velocity != Vector3.ZERO or player.knockback_velocity != Vector3.ZERO or player.dodge_timer != 0.0 or player.hurt_timer != 0.0 or player.parry_timer != 0.0 or player.mana != 100.0:
+		push_error("TEST FAILED: respawn did not clear combat momentum and temporary states")
+		player.free()
+		quit(1)
+		return
 	player.free()
 
 	const EnemyScript = preload("res://scripts/enemy.gd")
