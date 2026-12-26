@@ -313,8 +313,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	if event is InputEventScreenTouch:
 		if event.pressed and camera_touch_id == -1:
-			var normalized_x := event.position.x / maxf(1.0, viewport_size.x)
-			var normalized_y := event.position.y / maxf(1.0, viewport_size.y)
+			var normalized_x: float = event.position.x / maxf(1.0, viewport_size.x)
+			var normalized_y: float = event.position.y / maxf(1.0, viewport_size.y)
 			if normalized_x >= 0.27 and normalized_x <= 0.76 and normalized_y >= 0.12 and normalized_y <= 0.92:
 				camera_touch_id = event.index
 		elif not event.pressed and event.index == camera_touch_id:
