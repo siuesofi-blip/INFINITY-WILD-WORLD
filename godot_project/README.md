@@ -25,7 +25,7 @@ This is the native Godot project in the godot_project folder. The older browser 
 
 ## Honest development status
 
-This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are primitive placeholders; there are no final rigged models, animation sets, final sound design, full equipment inventory and weapon/armor progression or Android export yet. Godot is not installed in the authoring container. GitHub Actions headless validation can confirm script parsing and scene startup, but it does not replace visual gameplay testing or an Android device performance test.
+This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are primitive placeholders; there are no final rigged models, animation sets, final sound design, full equipment inventory and weapon/armor progression or Android export yet. Godot is not installed in the authoring container. GitHub Actions now checks Godot import and runtime logs for script/resource errors and fails when those are found. Headless validation still does not replace visual gameplay testing or an Android device performance test.
 
 ## Run locally
 

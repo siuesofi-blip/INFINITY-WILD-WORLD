@@ -26,8 +26,8 @@ func _ready() -> void:
 	if saved_stage.load("user://infinity_save.cfg") == OK:
 		boss_defeated = bool(saved_stage.get_value("progress", "boss_defeated", false))
 		stage_completed = bool(saved_stage.get_value("progress", "first_stage_complete", false))
-	_build_environment()
 	_build_player()
+	_build_environment()
 	_build_enemies()
 	_build_stage_exit()
 	_build_loot_pickups()
@@ -50,7 +50,7 @@ func _process(_delta: float) -> void:
 		mana_bar.value = player.mana
 	if is_instance_valid(boss) and boss_bar:
 		boss_bar.value = boss.health
-		var boss_visible := not boss_defeated and (player.global_position.distance_to(boss.global_position) < 23.0 or boss.health < boss.max_health)
+		var boss_visible: bool = not boss_defeated and is_instance_valid(player) and (player.global_position.distance_to(boss.global_position) < 23.0 or boss.health < boss.max_health)
 		boss_bar.visible = boss_visible
 		if boss_bar.get_parent().has_node("BossTitle"):
 			var title := boss_bar.get_parent().get_node("BossTitle") as Label
@@ -412,7 +412,7 @@ func _add_action_button(caption: String, action: String, offset: Vector2, button
 	button.size = button_size
 	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	button.position = offset
-	button.add_theme_font_size_override("font_size", 20)
+	button.add_theme_font_size_override("font_size", 15)
 	button.modulate = Color(0.82, 0.78, 0.72, 0.92)
 	button.button_down.connect(_press_action.bind(action))
 	button.button_up.connect(_release_action.bind(action))

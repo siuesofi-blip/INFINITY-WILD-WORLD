@@ -24,6 +24,20 @@ jobs:
           use-dotnet: false
           include-templates: false
       - name: Import project and parse scripts
-        run: godot --headless --editor --path godot_project --quit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path godot_project --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script|ERROR: Failed loading resource|ERROR: Cannot open file' /tmp/godot-import.log; then
+            echo "Godot import reported script or resource errors."
+            exit 1
+          fi
       - name: Launch main scene headlessly
-        run: godot --headless --path godot_project --quit-after 5
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path godot_project --quit-after 10 2>&1 | tee /tmp/godot-runtime.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script|ERROR: Failed loading resource|ERROR: Cannot open file' /tmp/godot-runtime.log; then
+            echo "Godot runtime reported script or resource errors."
+            exit 1
+          fi
