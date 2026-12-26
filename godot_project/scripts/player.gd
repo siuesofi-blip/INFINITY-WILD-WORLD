@@ -26,6 +26,7 @@ func _ready() -> void:
 	add_to_group("player")
 	health = max_health
 	stamina = max_stamina
+	_load_progress()
 	_build_body()
 	_build_weapon()
 	var collider := CollisionShape3D.new()
@@ -202,6 +203,26 @@ func _attack() -> void:
 
 func activate_checkpoint(point: Vector3) -> void:
 	checkpoint_position = point + Vector3(0, 1.0, 0)
+	_save_progress()
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.set_value("progress", "checkpoint", checkpoint_position)
+	config.set_value("progress", "health", max_health)
+	var error := config.save("user://infinity_save.cfg")
+	if error != OK:
+		push_warning("Could not save player progress: %s" % error)
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://infinity_save.cfg") != OK:
+		return
+	var saved_checkpoint: Variant = config.get_value("progress", "checkpoint", checkpoint_position)
+	if saved_checkpoint is Vector3:
+		checkpoint_position = saved_checkpoint
+	global_position = checkpoint_position
+	health = max_health
+	stamina = max_stamina
 
 func apply_impact(direction: Vector3, force: float) -> void:
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
