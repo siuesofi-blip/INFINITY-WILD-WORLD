@@ -2,6 +2,7 @@ extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
 const EnemyScript = preload("res://scripts/enemy.gd")
+const CityCrownScript = preload("res://scripts/ashen_city_crown.gd")
 
 var player: CharacterBody3D
 var enemies: Array[Node3D] = []
@@ -182,6 +183,10 @@ func _build_environment() -> void:
 	_build_stage_landmarks()
 	_build_lore_relics()
 	_build_ashen_city()
+	var city_crown := CityCrownScript.new()
+	city_crown.name = "CrownDistrictArchitecture"
+	city_crown.position = Vector3(42.0, 0.0, -40.0)
+	add_child(city_crown)
 
 
 
