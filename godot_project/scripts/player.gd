@@ -159,6 +159,89 @@ func _build_body() -> void:
 		shoulder.material_override = armor
 		visual.add_child(shoulder)
 
+
+	# Signature silhouette: hood, layered chest armor, bracers and ember eyes.
+	var hood := MeshInstance3D.new()
+	var hood_mesh := SphereMesh.new()
+	hood_mesh.radius = 0.255
+	hood_mesh.height = 0.52
+	hood.mesh = hood_mesh
+	hood.position = Vector3(0, 1.91, 0.075)
+	hood.scale = Vector3(1.08, 1.0, 1.0)
+	var hood_mat := StandardMaterial3D.new()
+	hood_mat.albedo_color = Color(0.018, 0.022, 0.03)
+	hood_mat.roughness = 0.98
+	hood.material_override = hood_mat
+	visual.add_child(hood)
+	var face := MeshInstance3D.new()
+	var face_mesh := SphereMesh.new()
+	face_mesh.radius = 0.18
+	face_mesh.height = 0.36
+	face.mesh = face_mesh
+	face.position = Vector3(0, 1.88, -0.145)
+	face.scale = Vector3(0.88, 0.95, 0.62)
+	face.material_override = skin
+	visual.add_child(face)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color(0.72, 0.025, 0.018)
+	eye_mat.emission_enabled = true
+	eye_mat.emission = Color(0.42, 0.008, 0.004)
+	for side in [-1.0, 1.0]:
+		var eye := MeshInstance3D.new()
+		var eye_mesh := SphereMesh.new()
+		eye_mesh.radius = 0.025
+		eye_mesh.height = 0.035
+		eye.mesh = eye_mesh
+		eye.position = Vector3(side * 0.072, 1.91, -0.302)
+		eye.material_override = eye_mat
+		visual.add_child(eye)
+		var bracer := MeshInstance3D.new()
+		var bracer_mesh := BoxMesh.new()
+		bracer_mesh.size = Vector3(0.19, 0.30, 0.22)
+		bracer.mesh = bracer_mesh
+		bracer.position = Vector3(side * 0.44, 0.91, -0.025)
+		bracer.rotation.z = side * -0.12
+		bracer.material_override = armor
+		visual.add_child(bracer)
+		var shoulder_trim := MeshInstance3D.new()
+		var trim_mesh := BoxMesh.new()
+		trim_mesh.size = Vector3(0.32, 0.075, 0.29)
+		shoulder_trim.mesh = trim_mesh
+		shoulder_trim.position = Vector3(side * 0.37, 1.51, -0.015)
+		shoulder_trim.rotation.z = side * 0.12
+		shoulder_trim.material_override = plate_material
+		visual.add_child(shoulder_trim)
+		var shin_guard := MeshInstance3D.new()
+		var shin_mesh := BoxMesh.new()
+		shin_mesh.size = Vector3(0.22, 0.42, 0.11)
+		shin_guard.mesh = shin_mesh
+		shin_guard.position = Vector3(side * 0.19, 0.39, -0.145)
+		shin_guard.material_override = armor
+		visual.add_child(shin_guard)
+	var belt := MeshInstance3D.new()
+	var belt_mesh := BoxMesh.new()
+	belt_mesh.size = Vector3(0.64, 0.11, 0.27)
+	belt.mesh = belt_mesh
+	belt.position = Vector3(0, 0.79, -0.02)
+	var belt_mat := StandardMaterial3D.new()
+	belt_mat.albedo_color = Color(0.12, 0.065, 0.028)
+	belt_mat.metallic = 0.22
+	belt_mat.roughness = 0.78
+	belt.material_override = belt_mat
+	visual.add_child(belt)
+	var crest := MeshInstance3D.new()
+	var crest_mesh := SphereMesh.new()
+	crest_mesh.radius = 0.085
+	crest_mesh.height = 0.12
+	crest.mesh = crest_mesh
+	crest.position = Vector3(0, 1.2, -0.39)
+	var crest_mat := StandardMaterial3D.new()
+	crest_mat.albedo_color = Color(0.42, 0.12, 0.045)
+	crest_mat.metallic = 0.78
+	crest_mat.roughness = 0.25
+	crest.material_override = crest_mat
+	visual.add_child(crest)
+
 func _apply_armor_appearance() -> void:
 	if not is_instance_valid(visual):
 		return

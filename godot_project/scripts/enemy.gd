@@ -146,6 +146,37 @@ func _build_creature() -> void:
 	weapon_material.roughness = 0.23
 	weapon.material_override = weapon_material
 	visual.add_child(weapon)
+
+	# Distinct armor silhouettes keep the first-stage enemy types readable.
+	if archetype == "grave_hunter":
+		var hood := MeshInstance3D.new()
+		var hood_mesh := SphereMesh.new()
+		hood_mesh.radius = 0.29
+		hood_mesh.height = 0.48
+		hood.mesh = hood_mesh
+		hood.position = Vector3(0, body_height * 0.48, 0.075)
+		hood.material_override = armor_material
+		visual.add_child(hood)
+	elif archetype == "corpse_eater":
+		var jaw := MeshInstance3D.new()
+		var jaw_mesh := BoxMesh.new()
+		jaw_mesh.size = Vector3(0.46, 0.18, 0.24)
+		jaw.mesh = jaw_mesh
+		jaw.position = Vector3(0, body_height * 0.32, -body_radius * 0.72)
+		var bone_mat := StandardMaterial3D.new()
+		bone_mat.albedo_color = Color(0.43, 0.39, 0.27)
+		bone_mat.roughness = 0.94
+		jaw.material_override = bone_mat
+		visual.add_child(jaw)
+	elif archetype == "cursed_knight":
+		var chest_guard := MeshInstance3D.new()
+		var guard_mesh := BoxMesh.new()
+		guard_mesh.size = Vector3(0.72, 0.68, 0.18)
+		chest_guard.mesh = guard_mesh
+		chest_guard.position = Vector3(0, 0.02, -body_radius * 0.88)
+		chest_guard.material_override = armor_material
+		visual.add_child(chest_guard)
+
 	var eye_mat := StandardMaterial3D.new()
 	eye_mat.albedo_color = eye_color
 	eye_mat.emission_enabled = true
@@ -155,9 +186,9 @@ func _build_creature() -> void:
 		var eye_mesh := SphereMesh.new()
 		eye_mesh.radius = 0.075 if is_boss else 0.045
 		eye.mesh = eye_mesh
-		eye.position = Vector3(side * (0.2 if is_boss else 0.15), visual.position.y + 0.2, -body_radius * 0.82)
+		eye.position = Vector3(side * (0.2 if is_boss else 0.15), body_height * 0.49 + 0.045, -body_radius * 0.82)
 		eye.material_override = eye_mat
-		add_child(eye)
+		visual.add_child(eye)
 	if is_boss:
 		var crown := MeshInstance3D.new()
 		var crown_mesh := CylinderMesh.new()
@@ -171,7 +202,50 @@ func _build_creature() -> void:
 		crown_mat.metallic = 0.85
 		crown_mat.roughness = 0.3
 		crown.material_override = crown_mat
-		add_child(crown)
+		visual.add_child(crown)
+
+		# Gravewarden identity: horned iron crown, layered breastplate and glowing core.
+		var breastplate := MeshInstance3D.new()
+		var breast_mesh := BoxMesh.new()
+		breast_mesh.size = Vector3(0.88, 0.82, 0.22)
+		breastplate.mesh = breast_mesh
+		breastplate.position = Vector3(0, 0.0, -body_radius * 0.9)
+		breastplate.material_override = crown_mat
+		visual.add_child(breastplate)
+		var core := MeshInstance3D.new()
+		var core_mesh := SphereMesh.new()
+		core_mesh.radius = 0.14
+		core_mesh.height = 0.22
+		core.mesh = core_mesh
+		core.position = Vector3(0, 0.05, -body_radius * 1.12)
+		var core_mat := StandardMaterial3D.new()
+		core_mat.albedo_color = Color(0.8, 0.035, 0.008)
+		core_mat.emission_enabled = true
+		core_mat.emission = Color(0.58, 0.012, 0.002)
+		core.material_override = core_mat
+		visual.add_child(core)
+		for side in [-1.0, 1.0]:
+			var horn := MeshInstance3D.new()
+			var horn_mesh := ConeMesh.new()
+			horn_mesh.bottom_radius = 0.12
+			horn_mesh.top_radius = 0.015
+			horn_mesh.height = 0.62
+			horn.mesh = horn_mesh
+			horn.position = Vector3(side * 0.28, body_height * 0.49 + 0.36, 0.02)
+			horn.rotation.z = side * -0.42
+			horn.material_override = crown_mat
+			visual.add_child(horn)
+			var spike := MeshInstance3D.new()
+			var spike_mesh := ConeMesh.new()
+			spike_mesh.bottom_radius = 0.16
+			spike_mesh.top_radius = 0.012
+			spike_mesh.height = 0.42
+			spike.mesh = spike_mesh
+			spike.position = Vector3(side * 0.73, 0.38, 0.0)
+			spike.rotation.z = side * -1.05
+			spike.material_override = crown_mat
+			visual.add_child(spike)
+
 
 func _physics_process(delta: float) -> void:
 	if defeated:
