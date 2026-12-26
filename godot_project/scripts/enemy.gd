@@ -12,6 +12,7 @@ var visual: MeshInstance3D
 var phase_two := false
 var stagger_timer := 0.0
 var attack_flash: MeshInstance3D
+var impact_velocity := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -109,6 +110,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 24.0 * delta
 	else:
 		velocity.y = -0.5
+	velocity.x += impact_velocity.x
+	velocity.z += impact_velocity.z
+	impact_velocity = impact_velocity.move_toward(Vector3.ZERO, 18.0 * delta)
 	move_and_slide()
 
 func _show_telegraph() -> void:
@@ -137,7 +141,8 @@ func _perform_attack() -> void:
 	var distance := global_position.distance_to(player.global_position)
 	if distance <= (3.0 if is_boss else 2.0):
 		if player.has_method("receive_damage"):
-			player.receive_damage((28.0 if phase_two else 23.0) if is_boss else 12.0)
+			var push := (player.global_position - global_position).normalized()
+			player.receive_damage((28.0 if phase_two else 23.0) if is_boss else 12.0, push)
 	recovery_timer = 0.65 if is_boss else 0.42
 
 func _flash_phase_change() -> void:
@@ -147,6 +152,11 @@ func _flash_phase_change() -> void:
 		mat.emission_enabled = true
 		mat.emission = Color(0.55, 0.025, 0.005)
 		visual.material_override = mat
+
+func apply_impact(direction: Vector3, force: float) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
+	impact_velocity += flat * force
+	stagger_timer = maxf(stagger_timer, 0.22)
 
 func take_damage(amount: float, attacker: Node3D = null) -> void:
 	health = maxf(0.0, health - amount)
@@ -163,6 +173,7 @@ func take_damage(amount: float, attacker: Node3D = null) -> void:
 			collision_layer = 0
 			collision_mask = 0
 			visible = false
+			remove_from_group("enemies")
 			return
 		queue_free()
 
@@ -173,4 +184,7 @@ func reset_encounter() -> void:
 	recovery_timer = 0.0
 	phase_two = false
 	visible = true
+	if not is_in_group("enemies"):
+		add_to_group("enemies")
+	impact_velocity = Vector3.ZERO
 	set_physics_process(true)
