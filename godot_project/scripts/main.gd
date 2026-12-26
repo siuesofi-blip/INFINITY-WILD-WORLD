@@ -18,12 +18,14 @@ var boss_defeated := false
 var stage_completed := false
 var stage_exit_gate: Node3D
 var stage_complete_label: Label
+var loot_collected_count := 0
 
 func _ready() -> void:
 	_build_environment()
 	_build_player()
 	_build_enemies()
 	_build_stage_exit()
+	_build_loot_pickups()
 	_build_ui()
 
 func _process(_delta: float) -> void:
@@ -396,6 +398,47 @@ func _rest_at_checkpoint() -> void:
 			enemy.reset_encounter()
 	if message_label:
 		message_label.text = "استعدت قواك — الأعداء عادوا إلى مواقعهم"
+
+func _build_loot_pickups() -> void:
+	_create_loot_pickup("ashen_herb", "عشبة الرماد", Vector3(3.2, 0.55, -7.5), "healing_herb", 1, Color(0.28, 0.72, 0.24))
+	_create_loot_pickup("ember_fragment", "شظية الجمر", Vector3(8.5, 0.55, -17.0), "ember_shard", 45, Color(0.95, 0.32, 0.06))
+	_create_loot_pickup("grave_soul_cache", "وديعة الأرواح", Vector3(-24.0, 0.55, -36.0), "soul_cache", 120, Color(0.08, 0.58, 0.82))
+
+func _create_loot_pickup(pickup_id: String, title: String, at: Vector3, kind: String, amount: int, glow_color: Color) -> void:
+	if is_instance_valid(player) and player.has_method("has_collected_pickup") and player.has_collected_pickup(pickup_id):
+		return
+	var pickup := Area3D.new()
+	pickup.name = pickup_id
+	pickup.position = at
+	var mesh := MeshInstance3D.new()
+	var crystal := SphereMesh.new()
+	crystal.radius = 0.28
+	crystal.height = 0.56
+	mesh.mesh = crystal
+	var material := StandardMaterial3D.new()
+	material.albedo_color = glow_color
+	material.emission_enabled = true
+	material.emission = glow_color * 0.72
+	material.metallic = 0.32
+	material.roughness = 0.24
+	mesh.material_override = material
+	pickup.add_child(mesh)
+	var collision := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 1.15
+	collision.shape = sphere
+	pickup.add_child(collision)
+	pickup.body_entered.connect(_on_loot_pickup_entered.bind(pickup, pickup_id, title, kind, amount))
+	add_child(pickup)
+
+func _on_loot_pickup_entered(body: Node3D, pickup: Area3D, pickup_id: String, title: String, kind: String, amount: int) -> void:
+	if body != player or not is_instance_valid(pickup):
+		return
+	if player.has_method("collect_pickup") and player.collect_pickup(pickup_id, kind, amount):
+		loot_collected_count += 1
+		if message_label:
+			message_label.text = "حصلت على %s" % title
+		pickup.queue_free()
 
 func _build_stage_exit() -> void:
 	stage_exit_gate = Node3D.new()

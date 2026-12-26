@@ -38,6 +38,7 @@ var weapon_blade: MeshInstance3D
 var visual_time := 0.0
 var attack_anim_timer := 0.0
 var heavy_anim_timer := 0.0
+var collected_pickups: Array[String] = []
 
 func _ready() -> void:
 	add_to_group("player")
@@ -365,6 +366,29 @@ func activate_checkpoint(point: Vector3) -> void:
 	hurt_timer = 0.0
 	_save_progress()
 
+func has_collected_pickup(pickup_id: String) -> bool:
+	return collected_pickups.has(pickup_id)
+
+func collect_pickup(pickup_id: String, kind: String, amount: int) -> bool:
+	if collected_pickups.has(pickup_id):
+		return false
+	match kind:
+		"healing_herb":
+			if potions >= 5:
+				return false
+			potions = mini(5, potions + amount)
+		"ember_shard":
+			if mana >= 99.0:
+				return false
+			mana = minf(100.0, mana + float(amount))
+		"soul_cache":
+			souls += amount
+		_:
+			return false
+	collected_pickups.append(pickup_id)
+	_save_progress()
+	return true
+
 func add_souls(amount: int) -> void:
 	if amount <= 0:
 		return
@@ -416,6 +440,7 @@ func _save_progress() -> void:
 	config.set_value("progress", "souls", souls)
 	config.set_value("progress", "lost_souls", lost_souls)
 	config.set_value("progress", "potions", potions)
+	config.set_value("progress", "collected_pickups", PackedStringArray(collected_pickups))
 	var error := config.save("user://infinity_save.cfg")
 	if error != OK:
 		push_warning("Could not save player progress: %s" % error)
@@ -433,7 +458,11 @@ func _load_progress() -> void:
 	stamina = max_stamina
 	souls = int(config.get_value("progress", "souls", 0))
 	lost_souls = int(config.get_value("progress", "lost_souls", 0))
-	potions = int(config.get_value("progress", "potions", 3))
+	potions = clampi(int(config.get_value("progress", "potions", 3)), 0, 5)
+	collected_pickups.clear()
+	var saved_pickups: PackedStringArray = config.get_value("progress", "collected_pickups", PackedStringArray())
+	for pickup_id in saved_pickups:
+		collected_pickups.append(str(pickup_id))
 
 func apply_impact(direction: Vector3, force: float) -> void:
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
