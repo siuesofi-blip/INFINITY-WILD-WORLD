@@ -109,7 +109,7 @@ func _build_environment() -> void:
 	floor_body.add_child(floor_mesh)
 	var floor_collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-		box.size = Vector3(180, 0.5, 180)
+	box.size = Vector3(180, 0.5, 180)
 	floor_collision.shape = box
 	floor_collision.position.y = -0.25
 	floor_body.add_child(floor_collision)
