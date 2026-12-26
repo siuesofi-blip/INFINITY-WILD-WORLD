@@ -17,6 +17,7 @@ var attack_number := 0
 var move_touch_id := -1
 var move_touch_origin := Vector2.ZERO
 var touch_move := Vector2.ZERO
+var checkpoint_position := Vector3(0, 1.0, 8)
 
 func _ready() -> void:
 	add_to_group("player")
@@ -174,6 +175,9 @@ func _attack() -> void:
 			if node.has_method("take_damage"):
 				node.take_damage(48.0 if attack_number % 3 == 0 else 36.0, self)
 
+func activate_checkpoint(point: Vector3) -> void:
+	checkpoint_position = point + Vector3(0, 1.0, 0)
+
 func receive_damage(amount: float) -> void:
 	if dodge_timer > 0.0 or hurt_timer > 0.0:
 		return
@@ -182,7 +186,7 @@ func receive_damage(amount: float) -> void:
 	if health <= 0.0:
 		health = max_health
 		stamina = max_stamina
-		global_position = Vector3(0, 1.0, 8)
+		global_position = checkpoint_position
 		for enemy in get_tree().get_nodes_in_group("enemies"):
 			if enemy.has_method("reset_encounter"):
 				enemy.reset_encounter()
