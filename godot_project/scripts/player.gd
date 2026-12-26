@@ -14,6 +14,9 @@ var visual: Node3D
 var locked_target: Node3D
 var lock_scan_timer := 0.0
 var attack_number := 0
+var move_touch_id := -1
+var move_touch_origin := Vector2.ZERO
+var touch_move := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group("player")
@@ -79,6 +82,19 @@ func _build_weapon() -> void:
 	blade.material_override = metal
 	visual.add_child(blade)
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed and event.position.x < get_viewport().get_visible_rect().size.x * 0.42 and move_touch_id == -1:
+			move_touch_id = event.index
+			move_touch_origin = event.position
+			touch_move = Vector2.ZERO
+		elif not event.pressed and event.index == move_touch_id:
+			move_touch_id = -1
+			touch_move = Vector2.ZERO
+	elif event is InputEventScreenDrag and event.index == move_touch_id:
+		var delta_touch := event.position - move_touch_origin
+		touch_move = (delta_touch / 85.0).limit_length(1.0)
+
 func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
@@ -93,6 +109,8 @@ func _physics_process(delta: float) -> void:
 			locked_target = null
 
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if touch_move.length() > 0.08:
+		input = touch_move
 	var direction := Vector3(input.x, 0, input.y)
 	if is_instance_valid(locked_target):
 		var to_target := locked_target.global_position - global_position
