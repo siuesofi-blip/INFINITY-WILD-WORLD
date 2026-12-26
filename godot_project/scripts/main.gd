@@ -204,7 +204,7 @@ func _city_wall(parent: Node3D, at: Vector3, dimensions: Vector3, material: Mate
 func _build_ashen_city() -> void:
 	var city := Node3D.new()
 	city.name = "TheAshenReach_CityDistrict"
-	city.position = Vector3(57.0, 0.0, -49.0)
+	city.position = Vector3(42.0, 0.0, -40.0)
 	add_child(city)
 	var paving := _city_material(Color(0.19, 0.18, 0.17), 0.08, 0.96)
 	var dark_stone := _city_material(Color(0.105, 0.105, 0.11), 0.18, 0.9)
@@ -221,8 +221,8 @@ func _build_ashen_city() -> void:
 
 	# Main roads, a broad market square, and a raised central fountain.
 	for road in [
-		[Vector3(0, 0.035, 0), Vector3(13.0, 0.07, 82.0)],
-		[Vector3(0, 0.04, 0), Vector3(82.0, 0.08, 13.0)]
+		[Vector3(0, 0.035, 0), Vector3(13.0, 0.07, 68.0)],
+		[Vector3(0, 0.04, 0), Vector3(68.0, 0.08, 13.0)]
 	]:
 		var road_mesh := BoxMesh.new()
 		road_mesh.size = road[1]
@@ -286,14 +286,14 @@ func _build_ashen_city() -> void:
 	# Twelve individually placed houses and guild buildings around the market.
 	for i in range(12):
 		var angle := TAU * float(i) / 12.0
-		var radius := 31.0 if i % 2 == 0 else 36.0
+		var radius := 25.0 if i % 2 == 0 else 28.0
 		var location := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		_create_ashen_house(city, location, atan2(-location.x, -location.z), i, plaster, roof_mat, timber, gold, window_glow, dark_stone)
 
 	# Defensive curtain wall with gate opening, buttresses, and two watch towers.
 	for i in range(24):
 		var angle := TAU * float(i) / 24.0
-		var radius := 45.0
+		var radius := 36.0
 		var pos := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		if abs(pos.z) < 7.5 and pos.x < 0.0:
 			continue
@@ -308,7 +308,7 @@ func _build_ashen_city() -> void:
 	for side in [-1.0, 1.0]:
 		var tower := StaticBody3D.new()
 		tower.name = "AshenReachGateTower"
-		tower.position = Vector3(-45.0, 0.0, side * 10.0)
+		tower.position = Vector3(-36.0, 0.0, side * 8.0)
 		var tower_mesh := CylinderMesh.new()
 		tower_mesh.top_radius = 2.2
 		tower_mesh.bottom_radius = 2.8
@@ -331,19 +331,19 @@ func _build_ashen_city() -> void:
 		city.add_child(tower)
 
 	# Main gate arch, portcullis bars, and an illuminated city sigil.
-	_city_wall(city, Vector3(-45.0, 5.2, 0.0), Vector3(3.2, 1.0, 17.0), dark_stone, "GateArch")
+	_city_wall(city, Vector3(-36.0, 5.2, 0.0), Vector3(3.2, 1.0, 17.0), dark_stone, "GateArch")
 	for side in [-1.0, 1.0]:
-		_city_wall(city, Vector3(-45.0, 2.5, side * 7.0), Vector3(3.2, 5.0, 2.0), dark_stone, "GatePier")
+		_city_wall(city, Vector3(-36.0, 2.5, side * 7.0), Vector3(3.2, 5.0, 2.0), dark_stone, "GatePier")
 	for i in range(9):
 		var bar := CylinderMesh.new()
 		bar.top_radius = 0.075
 		bar.bottom_radius = 0.075
 		bar.height = 4.2
-		_city_mesh(city, bar, Vector3(-45.0, 2.2, -3.2 + float(i) * 0.8), gold, "PortcullisBar")
+		_city_mesh(city, bar, Vector3(-36.0, 2.2, -3.2 + float(i) * 0.8), gold, "PortcullisBar")
 	var sigil := SphereMesh.new()
 	sigil.radius = 0.78
 	sigil.height = 1.56
-	_city_mesh(city, sigil, Vector3(-42.9, 5.4, 0), ember, "CitySigil")
+	_city_mesh(city, sigil, Vector3(-33.9, 5.4, 0), ember, "CitySigil")
 
 	# Market stalls, awnings, crates and lanterns create lived-in detail.
 	for i in range(6):
@@ -394,7 +394,7 @@ func _build_ashen_city() -> void:
 		var banner := BoxMesh.new()
 		banner.size = Vector3(0.12, 3.4, 1.45)
 		var banner_mat := _city_material(Color(0.16, 0.025, 0.035), 0.0, 0.98)
-		_city_mesh(city, banner, Vector3(-16.0 + float(i) * 4.5, 5.3, -44.0), banner_mat, "BloodRedBanner")
+		_city_mesh(city, banner, Vector3(-16.0 + float(i) * 4.5, 5.3, -35.0), banner_mat, "BloodRedBanner")
 	for i in range(5):
 		var brazier := Node3D.new()
 		brazier.position = Vector3(-18.0 + float(i) * 9.0, 0.0, 14.0)
