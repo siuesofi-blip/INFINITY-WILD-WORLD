@@ -66,182 +66,121 @@ func _build_body() -> void:
 	visual = Node3D.new()
 	visual.name = "SofianVisual"
 	add_child(visual)
-	var torso := MeshInstance3D.new()
-	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.34
-	body_mesh.height = 1.05
-	torso.mesh = body_mesh
-	torso.position.y = 1.12
-	var armor := StandardMaterial3D.new()
-	armor.albedo_color = Color(0.055, 0.065, 0.078)
-	armor.metallic = 0.78
-	armor.roughness = 0.27
-	torso.material_override = armor
-	visual.add_child(torso)
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.22
-	head_mesh.height = 0.44
-	head.mesh = head_mesh
-	head.position.y = 1.88
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.34, 0.25, 0.21)
-	head.material_override = skin
-	visual.add_child(head)
-	var cloak := MeshInstance3D.new()
-	var cloak_mesh := BoxMesh.new()
-	cloak_mesh.size = Vector3(0.78, 1.12, 0.10)
-	cloak.mesh = cloak_mesh
-	cloak.position = Vector3(0, 1.0, 0.28)
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(0.075, 0.018, 0.028)
-	cloth.roughness = 0.96
-	cloak.material_override = cloth
-	visual.add_child(cloak)
-	var chest_plate := MeshInstance3D.new()
-	var chest_mesh := BoxMesh.new()
-	chest_mesh.size = Vector3(0.52, 0.68, 0.13)
-	chest_plate.mesh = chest_mesh
-	chest_plate.name = "ChestPlate"
-	chest_plate.position = Vector3(0, 1.18, -0.315)
-	var plate_material := StandardMaterial3D.new()
-	plate_material.albedo_color = Color(0.13, 0.15, 0.17)
-	plate_material.metallic = 0.92
-	plate_material.roughness = 0.24
-	chest_plate.material_override = plate_material
-	visual.add_child(chest_plate)
-	var waist_guard := MeshInstance3D.new()
-	var waist_mesh := BoxMesh.new()
-	waist_mesh.size = Vector3(0.62, 0.16, 0.24)
-	waist_guard.mesh = waist_mesh
-	waist_guard.position = Vector3(0, 0.72, -0.015)
-	waist_guard.material_override = armor
-	visual.add_child(waist_guard)
+	var armor := _skin_material(Color(0.075, 0.09, 0.11), 0.82, 0.3)
+	var steel := _skin_material(Color(0.19, 0.22, 0.25), 0.94, 0.22)
+	var dark_steel := _skin_material(Color(0.035, 0.045, 0.06), 0.72, 0.38)
+	var leather := _skin_material(Color(0.105, 0.052, 0.038), 0.12, 0.82)
+	var cloth := _skin_material(Color(0.055, 0.018, 0.03), 0.0, 0.98)
+	var skin := _skin_material(Color(0.29, 0.205, 0.17), 0.0, 0.9)
+	var brass := _skin_material(Color(0.42, 0.27, 0.10), 0.78, 0.3)
+	var ember := _skin_material(Color(0.8, 0.035, 0.012), 0.1, 0.25)
+	# Sculpted silhouette: tapered limbs, broad shoulders, fitted cuirass and layered cloth.
+	_skin_ellipsoid("Pelvis", Vector3(0, 0.91, 0), Vector3(0.29, 0.22, 0.2), leather)
+	_skin_ellipsoid("Torso", Vector3(0, 1.29, 0), Vector3(0.34, 0.43, 0.22), armor)
+	var chest := _skin_ellipsoid("ChestPlate", Vector3(0, 1.34, -0.18), Vector3(0.31, 0.31, 0.095), steel)
+	chest.name = "ChestPlate"
+	_skin_ellipsoid("AbdominalPlate", Vector3(0, 1.06, -0.19), Vector3(0.245, 0.19, 0.07), dark_steel)
+	_skin_ellipsoid("Neck", Vector3(0, 1.68, 0), Vector3(0.13, 0.15, 0.13), skin)
+	_skin_ellipsoid("Head", Vector3(0, 1.91, -0.005), Vector3(0.19, 0.255, 0.18), skin)
+	_skin_ellipsoid("Hood", Vector3(0, 1.96, 0.065), Vector3(0.235, 0.285, 0.22), dark_steel)
 	for side in [-1.0, 1.0]:
-		var boot := MeshInstance3D.new()
-		var boot_mesh := BoxMesh.new()
-		boot_mesh.size = Vector3(0.31, 0.22, 0.43)
-		boot.mesh = boot_mesh
-		boot.position = Vector3(side * 0.19, 0.12, -0.06)
-		boot.material_override = armor
-		visual.add_child(boot)
-	for side in [-1.0, 1.0]:
-		var arm := MeshInstance3D.new()
-		var arm_mesh := CapsuleMesh.new()
-		arm_mesh.radius = 0.13
-		arm_mesh.height = 0.72
-		arm.mesh = arm_mesh
-		arm.position = Vector3(side * 0.42, 1.18, -0.015)
-		if side < 0.0:
-			left_arm = arm
-		else:
-			right_arm = arm
-		arm.rotation.z = side * 0.16
-		arm.material_override = armor
-		visual.add_child(arm)
-		var leg := MeshInstance3D.new()
-		var leg_mesh := CapsuleMesh.new()
-		leg_mesh.radius = 0.16
-		leg_mesh.height = 0.82
-		leg.mesh = leg_mesh
-		leg.position = Vector3(side * 0.19, 0.48, 0.015)
+		_skin_tapered("Thigh", Vector3(side * 0.17, 1.0, 0), Vector3(side * 0.19, 0.55, 0), 0.17, 0.125, leather)
+		var leg := _skin_tapered("Greave", Vector3(side * 0.19, 0.58, 0), Vector3(side * 0.19, 0.19, -0.01), 0.125, 0.085, steel)
 		if side < 0.0:
 			left_leg = leg
 		else:
 			right_leg = leg
-		leg.material_override = armor
-		visual.add_child(leg)
-		var shoulder := MeshInstance3D.new()
-		var shoulder_mesh := SphereMesh.new()
-		shoulder_mesh.radius = 0.22
-		shoulder_mesh.height = 0.32
-		shoulder.mesh = shoulder_mesh
-		shoulder.position = Vector3(side * 0.37, 1.48, 0)
-		shoulder.material_override = armor
-		visual.add_child(shoulder)
-
-
-	# Signature silhouette: hood, layered chest armor, bracers and ember eyes.
-	var hood := MeshInstance3D.new()
-	var hood_mesh := SphereMesh.new()
-	hood_mesh.radius = 0.255
-	hood_mesh.height = 0.52
-	hood.mesh = hood_mesh
-	hood.position = Vector3(0, 1.91, 0.075)
-	hood.scale = Vector3(1.08, 1.0, 1.0)
-	var hood_mat := StandardMaterial3D.new()
-	hood_mat.albedo_color = Color(0.018, 0.022, 0.03)
-	hood_mat.roughness = 0.98
-	hood.material_override = hood_mat
-	visual.add_child(hood)
-	var face := MeshInstance3D.new()
-	var face_mesh := SphereMesh.new()
-	face_mesh.radius = 0.18
-	face_mesh.height = 0.36
-	face.mesh = face_mesh
-	face.position = Vector3(0, 1.88, -0.145)
-	face.scale = Vector3(0.88, 0.95, 0.62)
-	face.material_override = skin
-	visual.add_child(face)
+		_skin_ellipsoid("KneeGuard", Vector3(side * 0.19, 0.61, -0.105), Vector3(0.14, 0.13, 0.075), brass)
+		_skin_ellipsoid("Boot", Vector3(side * 0.19, 0.12, -0.075), Vector3(0.16, 0.13, 0.28), leather)
+		var arm := _skin_tapered("Arm", Vector3(side * 0.37, 1.43, 0), Vector3(side * 0.48, 0.94, -0.015), 0.145, 0.085, armor)
+		if side < 0.0:
+			left_arm = arm
+		else:
+			right_arm = arm
+		_skin_ellipsoid("Pauldron", Vector3(side * 0.38, 1.48, 0), Vector3(0.225, 0.19, 0.23), steel)
+		_skin_ellipsoid("Bracer", Vector3(side * 0.46, 0.99, -0.04), Vector3(0.12, 0.17, 0.12), dark_steel)
+		_skin_ellipsoid("Glove", Vector3(side * 0.49, 0.84, -0.035), Vector3(0.105, 0.11, 0.09), leather)
+		_skin_ellipsoid("PauldronRivet", Vector3(side * 0.39, 1.53, -0.205), Vector3(0.035, 0.035, 0.025), brass)
+	# Layered tassets and a split, tapered rear cloak replace the old flat box.
+	_skin_tapered("LeftTasset", Vector3(-0.15, 0.91, 0.05), Vector3(-0.23, 0.48, 0.08), 0.13, 0.17, leather)
+	_skin_tapered("RightTasset", Vector3(0.15, 0.91, 0.05), Vector3(0.23, 0.48, 0.08), 0.13, 0.17, leather)
+	_skin_tapered("CloakLeft", Vector3(-0.08, 1.58, 0.18), Vector3(-0.28, 0.22, 0.25), 0.17, 0.24, cloth)
+	_skin_tapered("CloakRight", Vector3(0.08, 1.58, 0.18), Vector3(0.28, 0.22, 0.25), 0.17, 0.24, cloth)
+	_skin_ellipsoid("Belt", Vector3(0, 0.88, 0), Vector3(0.32, 0.075, 0.23), brass)
 	var eye_mat := StandardMaterial3D.new()
-	eye_mat.albedo_color = Color(0.72, 0.025, 0.018)
+	eye_mat.albedo_color = Color(0.9, 0.025, 0.008)
 	eye_mat.emission_enabled = true
-	eye_mat.emission = Color(0.42, 0.008, 0.004)
+	eye_mat.emission = Color(0.6, 0.008, 0.002)
 	for side in [-1.0, 1.0]:
-		var eye := MeshInstance3D.new()
-		var eye_mesh := SphereMesh.new()
-		eye_mesh.radius = 0.025
-		eye_mesh.height = 0.035
-		eye.mesh = eye_mesh
-		eye.position = Vector3(side * 0.072, 1.91, -0.302)
-		eye.material_override = eye_mat
-		visual.add_child(eye)
-		var bracer := MeshInstance3D.new()
-		var bracer_mesh := BoxMesh.new()
-		bracer_mesh.size = Vector3(0.19, 0.30, 0.22)
-		bracer.mesh = bracer_mesh
-		bracer.position = Vector3(side * 0.44, 0.91, -0.025)
-		bracer.rotation.z = side * -0.12
-		bracer.material_override = armor
-		visual.add_child(bracer)
-		var shoulder_trim := MeshInstance3D.new()
-		var trim_mesh := BoxMesh.new()
-		trim_mesh.size = Vector3(0.32, 0.075, 0.29)
-		shoulder_trim.mesh = trim_mesh
-		shoulder_trim.position = Vector3(side * 0.37, 1.51, -0.015)
-		shoulder_trim.rotation.z = side * 0.12
-		shoulder_trim.material_override = plate_material
-		visual.add_child(shoulder_trim)
-		var shin_guard := MeshInstance3D.new()
-		var shin_mesh := BoxMesh.new()
-		shin_mesh.size = Vector3(0.22, 0.42, 0.11)
-		shin_guard.mesh = shin_mesh
-		shin_guard.position = Vector3(side * 0.19, 0.39, -0.145)
-		shin_guard.material_override = armor
-		visual.add_child(shin_guard)
-	var belt := MeshInstance3D.new()
-	var belt_mesh := BoxMesh.new()
-	belt_mesh.size = Vector3(0.64, 0.11, 0.27)
-	belt.mesh = belt_mesh
-	belt.position = Vector3(0, 0.79, -0.02)
-	var belt_mat := StandardMaterial3D.new()
-	belt_mat.albedo_color = Color(0.12, 0.065, 0.028)
-	belt_mat.metallic = 0.22
-	belt_mat.roughness = 0.78
-	belt.material_override = belt_mat
-	visual.add_child(belt)
-	var crest := MeshInstance3D.new()
-	var crest_mesh := SphereMesh.new()
-	crest_mesh.radius = 0.085
-	crest_mesh.height = 0.12
-	crest.mesh = crest_mesh
-	crest.position = Vector3(0, 1.2, -0.39)
-	var crest_mat := StandardMaterial3D.new()
-	crest_mat.albedo_color = Color(0.42, 0.12, 0.045)
-	crest_mat.metallic = 0.78
-	crest_mat.roughness = 0.25
-	crest.material_override = crest_mat
-	visual.add_child(crest)
+		_skin_ellipsoid("EmberEye", Vector3(side * 0.067, 1.93, -0.168), Vector3(0.022, 0.016, 0.012), eye_mat)
+	_skin_ellipsoid("Crest", Vector3(0, 1.36, -0.28), Vector3(0.085, 0.11, 0.035), brass)
+
+
+func _skin_material(color: Color, metallic_value: float, roughness_value: float) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.metallic = metallic_value
+	material.roughness = roughness_value
+	return material
+
+
+func _skin_ellipsoid(part_name: String, position: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 2.0
+	sphere.radial_segments = 24
+	sphere.rings = 16
+	part.mesh = sphere
+	part.position = position
+	part.scale = dimensions
+	part.material_override = material
+	visual.add_child(part)
+	return part
+
+
+func _skin_tapered(part_name: String, start: Vector3, finish: Vector3, start_radius: float, end_radius: float, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var axis := finish - start
+	var direction := axis.normalized()
+	var basis_u := direction.cross(Vector3.UP)
+	if basis_u.length_squared() < 0.001:
+		basis_u = direction.cross(Vector3.RIGHT)
+	basis_u = basis_u.normalized()
+	var basis_v := direction.cross(basis_u).normalized()
+	var rings := 10
+	var segments := 16
+	for ring in range(rings):
+		var t := float(ring) / float(rings - 1)
+		var center := start.lerp(finish, t)
+		var radius := lerpf(start_radius, end_radius, t) * (1.0 + 0.08 * sin(PI * t))
+		for segment in range(segments):
+			var angle := TAU * float(segment) / float(segments)
+			var normal := (basis_u * cos(angle) + basis_v * sin(angle)).normalized()
+			surface.set_normal(normal)
+			surface.add_vertex(center + normal * radius)
+	for ring in range(rings - 1):
+		for segment in range(segments):
+			var a := ring * segments + segment
+			var b := ring * segments + (segment + 1) % segments
+			var c := (ring + 1) * segments + segment
+			var d := (ring + 1) * segments + (segment + 1) % segments
+			surface.add_index(a)
+			surface.add_index(c)
+			surface.add_index(b)
+			surface.add_index(b)
+			surface.add_index(c)
+			surface.add_index(d)
+	surface.generate_normals()
+	part.mesh = surface.commit()
+	part.material_override = material
+	visual.add_child(part)
+	return part
+
 
 func _apply_armor_appearance() -> void:
 	if not is_instance_valid(visual):
