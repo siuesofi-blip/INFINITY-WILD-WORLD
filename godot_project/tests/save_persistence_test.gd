@@ -41,5 +41,25 @@ func _initialize() -> void:
 		return
 
 	player.free()
-	print("PASS: player saves preserve boss and stage completion flags.")
+
+	const EnemyScript = preload("res://scripts/enemy.gd")
+	var enemy := CharacterBody3D.new()
+	enemy.set_script(EnemyScript)
+	enemy.set("is_boss", true)
+	root.add_child(enemy)
+	await process_frame
+	enemy.call("_flash_phase_change")
+	if enemy.get("visual").material_override == enemy.get("base_skin_material"):
+		push_error("TEST FAILED: boss phase change did not alter its visual material")
+		enemy.queue_free()
+		quit(1)
+		return
+	enemy.call("reset_encounter")
+	if enemy.get("visual").material_override != enemy.get("base_skin_material"):
+		push_error("TEST FAILED: resting did not restore the boss's original appearance")
+		enemy.queue_free()
+		quit(1)
+		return
+	enemy.queue_free()
+	print("PASS: save preservation and boss phase visual reset.")
 	quit(0)
