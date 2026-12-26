@@ -11,3 +11,24 @@
 #atlas{position:absolute;right:112px;top:13px;background:#17151acc;border:1px solid #a58a59;border-radius:7px;padding:8px 13px}
 .atlasPanel{max-height:88vh;display:flex;flex-direction:column;overflow:hidden}.atlasPanel #atlasList{overflow:auto;max-height:56vh;text-align:right;padding:4px 8px;direction:rtl}.atlasRealm{border-bottom:1px solid #51432f;padding:8px 0}.atlasRealm h3{color:#d5b779;font-size:14px;margin:5px}.atlasRegion{display:flex;justify-content:space-between;gap:12px;padding:5px 7px;border-bottom:1px solid #ffffff0b;font-size:11px}.atlasRegion small{color:#928a7d;text-align:left;font-size:10px}.atlasRegion:first-of-type{color:#e4d0a5}
 @media(orientation:portrait){#atlas{right:105px;top:13px}}
+
+/* Landscape-first gameplay layout */
+#rotateNotice{display:none}
+@media (orientation:portrait){
+ #rotateNotice{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(ellipse at center,#24201b,#050609 75%);padding:24px;text-align:center}
+ #rotateNotice .rotateCard{max-width:340px;border:1px solid #9d8051;background:#111116ed;border-radius:14px;padding:28px 22px;box-shadow:0 18px 70px #000}
+ #rotateNotice h2{font-size:17px;letter-spacing:2px;color:#e6d4ad;margin:8px 0}
+ #rotateNotice p{font-size:15px;color:#eee0c5;line-height:1.9}
+ #rotateNotice small{font-size:11px;color:#a89a80}
+ .rotateIcon{font-size:54px;color:#d2b477;line-height:1;transform:rotate(-90deg)}
+}
+@media (orientation:landscape){
+ header{padding:8px 18px}
+ .hud{top:62px;left:18px;width:210px}
+ .rightpad{right:18px;bottom:12px;transform:scale(.92);transform-origin:bottom right}
+ .leftpad{left:18px;bottom:14px}
+ #stick{width:112px;height:112px}
+ #nub{left:31px;top:31px}
+ #objective{top:128px;left:18px}
+ #worldinfo{bottom:8px}
+}
