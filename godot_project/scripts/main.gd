@@ -188,6 +188,31 @@ func _build_ui() -> void:
 	boss_bar.value = 500
 	hud.add_child(boss_bar)
 	var hint := Label.new()
-	hint.text = "WASD حركة  •  زر الفأرة هجوم  •  Space تفادي"
+	hint.text = "اسحب يسار الشاشة للحركة  •  هجوم  •  تفادي  •  تثبيت الهدف"
 	hint.position = Vector2(22, 680)
 	hud.add_child(hint)
+	_build_mobile_controls()
+
+func _build_mobile_controls() -> void:
+	_add_action_button("هجوم", "attack", Vector2(-112, -120), Vector2(92, 92))
+	_add_action_button("تفادي", "dodge", Vector2(-218, -78), Vector2(82, 82))
+	_add_action_button("هدف", "lock_target", Vector2(-112, -225), Vector2(72, 72))
+
+func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = button_size
+	button.size = button_size
+	button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	button.position = offset
+	button.add_theme_font_size_override("font_size", 20)
+	button.modulate = Color(0.82, 0.78, 0.72, 0.92)
+	button.button_down.connect(_press_action.bind(action))
+	button.button_up.connect(_release_action.bind(action))
+	hud.add_child(button)
+
+func _press_action(action: String) -> void:
+	Input.action_press(action)
+
+func _release_action(action: String) -> void:
+	Input.action_release(action)
