@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#090a10"><title>INFINITY: WILD WORLD</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
 <div id="boot"><div class="sigil">✦</div><h1>INFINITY</h1><p>WILD WORLD</p><small>جاري إيقاظ العالم...</small></div>
 <div id="game">
  <canvas id="view"></canvas>
  <div id="vignette"></div>
- <header><div class="brand">INFINITY <small>WILD WORLD</small></div><div class="quest">لعنة العرش الأخير <span>•</span> غابة الرماد</div><button id="pause" aria-label="إيقاف">Ⅱ</button></header>
+ <header><div class="brand">INFINITY <small>WILD WORLD</small></div><div class="quest">لعنة العرش الأخير <span>•</span> غابة الرماد</div><button id="bag" aria-label="الحقيبة">▤</button><button id="pause" aria-label="إيقاف">Ⅱ</button></header>
  <section class="hud"><div class="playername">SOFIAN <small>المنفي العائد</small></div><div class="bars"><div class="bar"><i id="hp"></i></div><div class="bar stamina"><i id="st"></i></div></div><div class="level">المستوى <b id="lvl">1</b> <span id="souls">◈ 0</span></div></section>
  <div id="bossbar" class="hidden"><div>حارس المقبرة</div><div class="bar"><i id="bossHp"></i></div></div>
  <div id="toast"></div><div id="objective">المهمة: اعثر على حارس المقبرة</div><div id="worldinfo">مملكة الرماد · المنطقة 01/100</div><div id="inventory" class="overlay hidden"><div class="panel"><h2>حقيبة SOFIAN</h2><div class="invgrid"><div>جرعات العلاج <b id="invheals">3</b></div><div>الأرواح <b id="invsouls">0</b></div><div>شظايا الرماد <b id="invshards">0</b></div><div>السلاح <b>سيف المنفي</b></div></div><button id="closeInv">عودة للرحلة</button></div></div>
@@ -22,5 +22,5 @@
  <div id="pauseMenu" class="overlay hidden"><div class="panel"><h2>توقف مؤقت</h2><button id="resume">متابعة</button><button id="restart">إعادة من البداية</button></div></div>
  <div id="dead" class="overlay hidden"><div class="panel"><h2>سقط المحارب</h2><p>الظلام يبتلع روحك…</p><button id="retry">حاول مجدداً</button></div></div>
 </div>
-<script type="module" src="game.js"></script>
+<script>if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script><script type="module" src="game.js"></script>
 </body></html>
