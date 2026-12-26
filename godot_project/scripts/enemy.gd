@@ -168,6 +168,15 @@ func _physics_process(delta: float) -> void:
 	velocity.z += impact_velocity.z
 	impact_velocity = impact_velocity.move_toward(Vector3.ZERO, 18.0 * delta)
 	move_and_slide()
+	if charge_timer > 0.0:
+		for collision_index in range(get_slide_collision_count()):
+			var collision := get_slide_collision(collision_index)
+			if collision.get_collider() == player:
+				if player.has_method("receive_damage"):
+					player.receive_damage(43.0 if phase_two else 36.0, charge_direction * 9.0, self)
+				charge_timer = 0.0
+				recovery_timer = 0.9
+				break
 	_update_creature_animation(delta)
 
 func _update_creature_animation(delta: float) -> void:
@@ -195,9 +204,16 @@ func _show_telegraph() -> void:
 		attack_flash.material_override = mat
 		add_child(attack_flash)
 	if is_boss and attack_pattern % 3 == 1:
-		attack_flash.scale = Vector3(1.65, 1.0, 1.65)
+		attack_flash.scale = Vector3(1.85, 1.0, 1.85)
+	elif is_boss and attack_pattern % 3 == 2:
+		attack_flash.scale = Vector3(0.72, 1.0, 1.9)
 	else:
 		attack_flash.scale = Vector3.ONE
+	if is_boss and is_instance_valid(player):
+		var target_direction := player.global_position - global_position
+		target_direction.y = 0.0
+		if target_direction.length() > 0.1:
+			attack_flash.rotation.y = atan2(-target_direction.x, -target_direction.z)
 	attack_flash.visible = true
 
 func _perform_attack() -> void:
@@ -213,8 +229,8 @@ func _perform_attack() -> void:
 		var attack_radius := 3.35 if pattern == 0 else (4.8 if pattern == 1 else 2.9)
 		var damage := (31.0 if phase_two else 25.0) if pattern == 0 else ((39.0 if phase_two else 33.0) if pattern == 1 else (43.0 if phase_two else 36.0))
 		var in_sweep_arc := pattern != 0 or (-global_transform.basis.z).dot(push) > 0.12
-		if distance <= attack_radius and in_sweep_arc and player.has_method("receive_damage"):
-			var force := 9.0 if pattern == 1 else (8.0 if pattern == 2 else 6.5)
+		if pattern != 2 and distance <= attack_radius and in_sweep_arc and player.has_method("receive_damage"):
+			var force := 9.0 if pattern == 1 else 6.5
 			player.receive_damage(damage, push * force, self)
 		if pattern == 2:
 			charge_direction = push

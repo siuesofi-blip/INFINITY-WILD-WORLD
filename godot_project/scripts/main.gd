@@ -214,7 +214,7 @@ func _build_enemies() -> void:
 	boss.set("is_boss", true)
 	boss.position = Vector3(0, 1, -22)
 	add_child(boss)
-	boss.defeated_event.connect(_on_enemy_defeated)
+	boss.connect("defeated_event", Callable(self, "_on_enemy_defeated"))
 	enemies.append(boss)
 
 func _build_ui() -> void:
@@ -478,6 +478,7 @@ func _complete_first_stage() -> void:
 		return
 	stage_completed = true
 	var config := ConfigFile.new()
+	config.load("user://infinity_save.cfg")
 	config.set_value("progress", "first_stage_complete", true)
 	var error := config.save("user://infinity_save.cfg")
 	if error != OK:
@@ -486,9 +487,6 @@ func _complete_first_stage() -> void:
 		stage_complete_label.visible = true
 	if message_label:
 		message_label.text = "انتهت غابة الرماد ومقبرة الحارس — هذه نهاية المرحلة الأولى"
-	for button in hud.get_children():
-		if button is Control and button != stage_complete_label:
-			button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _build_stage_landmarks() -> void:
 	var stone := StandardMaterial3D.new()
