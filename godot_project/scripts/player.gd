@@ -6,6 +6,10 @@ extends CharacterBody3D
 @export var max_stamina := 100.0
 var health := 100.0
 var stamina := 100.0
+var stamina_regen_delay := 0.0
+var souls := 0
+var lost_souls := 0
+var lost_soul_drop: Area3D
 var attack_cooldown := 0.0
 var dodge_timer := 0.0
 var hurt_timer := 0.0
@@ -35,6 +39,8 @@ func _ready() -> void:
 	shape.height = 1.8
 	collider.shape = shape
 	add_child(collider)
+	if lost_souls > 0:
+		_spawn_lost_souls(lost_souls, checkpoint_position + Vector3(0, 0.4, 0))
 
 func _build_body() -> void:
 	visual = Node3D.new()
@@ -104,7 +110,9 @@ func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	hurt_timer = maxf(0.0, hurt_timer - delta)
-	stamina = minf(max_stamina, stamina + delta * 17.0)
+	stamina_regen_delay = maxf(0.0, stamina_regen_delay - delta)
+	if stamina_regen_delay <= 0.0:
+		stamina = minf(max_stamina, stamina + delta * 17.0)
 	lock_scan_timer = maxf(0.0, lock_scan_timer - delta)
 
 	if Input.is_action_just_pressed("lock_target"):
@@ -150,14 +158,17 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("dodge") and stamina >= 28.0 and dodge_timer <= 0.0:
 		stamina -= 28.0
+		stamina_regen_delay = 0.85
 		dodge_timer = 0.32
 		velocity.x = -global_transform.basis.z.x * dodge_speed
 		velocity.z = -global_transform.basis.z.z * dodge_speed
 	if Input.is_action_just_pressed("jump") and is_on_floor() and stamina >= 8.0:
 		stamina -= 8.0
+		stamina_regen_delay = 0.65
 		velocity.y = 7.2
 	if Input.is_action_just_pressed("attack") and attack_cooldown <= 0.0 and stamina >= 16.0:
 		stamina -= 16.0
+		stamina_regen_delay = 0.75
 		attack_cooldown = 0.62
 		attack_number += 1
 		_attack()
@@ -203,12 +214,62 @@ func _attack() -> void:
 
 func activate_checkpoint(point: Vector3) -> void:
 	checkpoint_position = point + Vector3(0, 1.0, 0)
+	health = max_health
+	stamina = max_stamina
+	stamina_regen_delay = 0.0
+	hurt_timer = 0.0
+	_save_progress()
+
+func add_souls(amount: int) -> void:
+	if amount <= 0:
+		return
+	souls += amount
+	_save_progress()
+
+func _spawn_lost_souls(amount: int, at_position: Vector3) -> void:
+	if amount <= 0:
+		return
+	if is_instance_valid(lost_soul_drop):
+		lost_soul_drop.queue_free()
+	lost_soul_drop = Area3D.new()
+	lost_soul_drop.name = "LostSoulsDrop"
+	lost_soul_drop.position = at_position
+	var orb := MeshInstance3D.new()
+	var orb_mesh := SphereMesh.new()
+	orb_mesh.radius = 0.32
+	orb_mesh.height = 0.64
+	orb.mesh = orb_mesh
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.08, 0.55, 0.72)
+	glow.emission_enabled = true
+	glow.emission = Color(0.04, 0.55, 0.9)
+	glow.roughness = 0.2
+	orb.material_override = glow
+	lost_soul_drop.add_child(orb)
+	var pickup_shape := CollisionShape3D.new()
+	var pickup_sphere := SphereShape3D.new()
+	pickup_sphere.radius = 1.15
+	pickup_shape.shape = pickup_sphere
+	lost_soul_drop.add_child(pickup_shape)
+	lost_soul_drop.body_entered.connect(_on_lost_souls_body_entered)
+	get_tree().current_scene.add_child(lost_soul_drop)
+
+func _on_lost_souls_body_entered(body: Node3D) -> void:
+	if body != self or lost_souls <= 0:
+		return
+	souls += lost_souls
+	lost_souls = 0
+	if is_instance_valid(lost_soul_drop):
+		lost_soul_drop.queue_free()
+	lost_soul_drop = null
 	_save_progress()
 
 func _save_progress() -> void:
 	var config := ConfigFile.new()
 	config.set_value("progress", "checkpoint", checkpoint_position)
-	config.set_value("progress", "health", max_health)
+	config.set_value("progress", "health", health)
+	config.set_value("progress", "souls", souls)
+	config.set_value("progress", "lost_souls", lost_souls)
 	var error := config.save("user://infinity_save.cfg")
 	if error != OK:
 		push_warning("Could not save player progress: %s" % error)
@@ -221,8 +282,11 @@ func _load_progress() -> void:
 	if saved_checkpoint is Vector3:
 		checkpoint_position = saved_checkpoint
 	global_position = checkpoint_position
-	health = max_health
+	health = float(config.get_value("progress", "health", max_health))
+	health = clampf(health, 1.0, max_health)
 	stamina = max_stamina
+	souls = int(config.get_value("progress", "souls", 0))
+	lost_souls = int(config.get_value("progress", "lost_souls", 0))
 
 func apply_impact(direction: Vector3, force: float) -> void:
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
@@ -236,9 +300,15 @@ func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO) -> void:
 	health = maxf(0.0, health - amount)
 	hurt_timer = 0.45
 	if health <= 0.0:
+		var death_position := global_position
+		lost_souls += souls
+		souls = 0
+		_spawn_lost_souls(lost_souls, death_position + Vector3(0, 0.45, 0))
 		health = max_health
 		stamina = max_stamina
+		stamina_regen_delay = 0.0
 		global_position = checkpoint_position
 		for enemy in get_tree().get_nodes_in_group("enemies"):
 			if enemy.has_method("reset_encounter"):
 				enemy.reset_encounter()
+		_save_progress()

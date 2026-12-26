@@ -11,6 +11,8 @@ var message_label: Label
 var boss_bar: ProgressBar
 var health_bar: ProgressBar
 var stamina_bar: ProgressBar
+var souls_label: Label
+var checkpoint_near := false
 
 func _ready() -> void:
 	_build_environment()
@@ -24,6 +26,10 @@ func _process(_delta: float) -> void:
 		stamina_bar.value = player.stamina
 	if is_instance_valid(boss) and boss_bar:
 		boss_bar.value = boss.health
+	if souls_label and is_instance_valid(player):
+		souls_label.text = "الأرواح: %d" % player.souls
+	if checkpoint_near and Input.is_action_just_pressed("interact"):
+		_rest_at_checkpoint()
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -49,7 +55,7 @@ func _build_environment() -> void:
 	floor_body.name = "AshenGround"
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(100, 100)
+	plane.size = Vector2(180, 180)
 	floor_mesh.mesh = plane
 	var ground_mat := StandardMaterial3D.new()
 	ground_mat.albedo_color = Color(0.20, 0.19, 0.17)
@@ -67,17 +73,18 @@ func _build_environment() -> void:
 
 	for i in range(34):
 		var angle := float(i) * TAU / 34.0
-		var radius := 12.0 + float((i * 7) % 11)
+		var radius := 25.0 + float((i * 7) % 23)
 		_make_ruin(Vector3(cos(angle) * radius, 0, sin(angle) * radius), i)
 
-	for i in range(42):
-		var x := float((i * 17) % 47) - 23.0
-		var z := float((i * 29) % 47) - 23.0
-		if Vector2(x, z).length() > 5.0:
+	for i in range(86):
+		var x := float((i * 37) % 151) - 75.0
+		var z := float((i * 61) % 151) - 75.0
+		if Vector2(x, z).length() > 8.0:
 			_make_dead_tree(Vector3(x, 0, z), i)
 	_build_first_stage_path()
 	_build_checkpoint()
 	_build_physics_props()
+	_build_stage_landmarks()
 
 
 func _build_physics_props() -> void:
@@ -173,10 +180,12 @@ func _build_player() -> void:
 	player.set("camera_rig", camera_rig)
 
 func _build_enemies() -> void:
+	var archetypes := ["ash_soldier", "grave_hunter", "corpse_eater", "cursed_knight", "grave_hunter"]
 	for i in range(5):
 		var enemy := CharacterBody3D.new()
-		enemy.name = "AshWraith_%02d" % i
+		enemy.name = "AshEnemy_%02d" % i
 		enemy.set_script(EnemyScript)
+		enemy.set("archetype", archetypes[i])
 		enemy.position = Vector3(-10 + i * 4.5, 0.9, -8 - (i % 2) * 5)
 		add_child(enemy)
 		enemies.append(enemy)
@@ -212,6 +221,9 @@ func _build_ui() -> void:
 	stamina_bar.show_percentage = false
 	stamina_bar.name = "Stamina"
 	stack.add_child(stamina_bar)
+	souls_label = Label.new()
+	souls_label.text = "الأرواح: 0"
+	stack.add_child(souls_label)
 	message_label = Label.new()
 	message_label.text = "غابة الرماد — اعثر على حارس المقبرة"
 	message_label.position = Vector2(22, 128)
@@ -239,6 +251,7 @@ func _build_mobile_controls() -> void:
 	_add_action_button("تفادي", "dodge", Vector2(-218, -78), Vector2(82, 82))
 	_add_action_button("هدف", "lock_target", Vector2(-112, -225), Vector2(72, 72))
 	_add_action_button("قفز", "jump", Vector2(-218, -180), Vector2(82, 82))
+	_add_action_button("راحة", "interact", Vector2(-320, -85), Vector2(82, 72))
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
@@ -322,10 +335,88 @@ func _build_checkpoint() -> void:
 	shape_node.shape = sphere
 	trigger.add_child(shape_node)
 	trigger.body_entered.connect(_on_checkpoint_entered)
+	trigger.body_exited.connect(_on_checkpoint_exited)
 	add_child(trigger)
 
 func _on_checkpoint_entered(body: Node3D) -> void:
-	if body.has_method("activate_checkpoint"):
-		body.activate_checkpoint(Vector3(0, 0, 5.0))
+	if body.is_in_group("player"):
+		checkpoint_near = true
 		if message_label:
-			message_label.text = "نقطة الراحة فُعّلت — ستعود إلى هنا عند السقوط"
+			message_label.text = "اضغط E أو زر راحة لتجديد الصحة والتحمل وحفظ التقدم"
+
+func _on_checkpoint_exited(body: Node3D) -> void:
+	if body.is_in_group("player"):
+		checkpoint_near = false
+		if message_label:
+			message_label.text = "غابة الرماد — اعثر على حارس المقبرة"
+
+func _rest_at_checkpoint() -> void:
+	if not checkpoint_near or not is_instance_valid(player):
+		return
+	player.activate_checkpoint(Vector3(0, 0, 5.0))
+	for enemy in enemies:
+		if is_instance_valid(enemy) and enemy.has_method("reset_encounter"):
+			enemy.reset_encounter()
+	if message_label:
+		message_label.text = "استعدت قواك — الأعداء عادوا إلى مواقعهم"
+
+func _build_stage_landmarks() -> void:
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.105, 0.10, 0.095)
+	stone.roughness = 0.96
+	var crypt := Node3D.new()
+	crypt.name = "ForgottenCryptEntrance"
+	crypt.position = Vector3(-24, 0, -36)
+	add_child(crypt)
+	for side in [-1.0, 1.0]:
+		var pillar_body := StaticBody3D.new()
+		pillar_body.position = Vector3(side * 2.7, 2.3, 0)
+		var pillar_mesh := MeshInstance3D.new()
+		var pillar_box := BoxMesh.new()
+		pillar_box.size = Vector3(0.9, 4.6, 1.0)
+		pillar_mesh.mesh = pillar_box
+		pillar_mesh.material_override = stone
+		pillar_body.add_child(pillar_mesh)
+		var pillar_collision := CollisionShape3D.new()
+		var pillar_shape := BoxShape3D.new()
+		pillar_shape.size = pillar_box.size
+		pillar_collision.shape = pillar_shape
+		pillar_body.add_child(pillar_collision)
+		crypt.add_child(pillar_body)
+	var lintel := MeshInstance3D.new()
+	var lintel_box := BoxMesh.new()
+	lintel_box.size = Vector3(6.3, 0.8, 1.25)
+	lintel.mesh = lintel_box
+	lintel.position = Vector3(0, 4.65, 0)
+	lintel.material_override = stone
+	crypt.add_child(lintel)
+	var tower := StaticBody3D.new()
+	tower.name = "AshWatchtower"
+	tower.position = Vector3(29, 0, -48)
+	var tower_mesh := MeshInstance3D.new()
+	var tower_cylinder := CylinderMesh.new()
+	tower_cylinder.top_radius = 1.65
+	tower_cylinder.bottom_radius = 2.1
+	tower_cylinder.height = 8.5
+	tower_mesh.mesh = tower_cylinder
+	tower_mesh.position.y = 4.25
+	tower_mesh.material_override = stone
+	tower.add_child(tower_mesh)
+	var tower_collision := CollisionShape3D.new()
+	var tower_shape := CylinderShape3D.new()
+	tower_shape.radius = 2.1
+	tower_shape.height = 8.5
+	tower_collision.shape = tower_shape
+	tower_collision.position.y = 4.25
+	tower.add_child(tower_collision)
+	add_child(tower)
+	for i in range(7):
+		var monolith := MeshInstance3D.new()
+		var monolith_mesh := BoxMesh.new()
+		monolith_mesh.size = Vector3(0.65, 2.0 + float(i % 3) * 0.45, 0.6)
+		monolith.mesh = monolith_mesh
+		var angle := float(i) * TAU / 7.0
+		monolith.position = Vector3(cos(angle) * 5.0, monolith_mesh.size.y * 0.5, -68.0 + sin(angle) * 5.0)
+		monolith.rotation.y = angle
+		monolith.material_override = stone
+		add_child(monolith)

@@ -3,7 +3,11 @@ extends CharacterBody3D
 @export var is_boss := false
 @export var max_health := 120.0
 @export var move_speed := 2.6
+@export var archetype := "ash_soldier"
 var health := 120.0
+var spawn_position := Vector3.ZERO
+var defeated := false
+var attack_pattern := 0
 var attack_timer := 1.0
 var windup_timer := 0.0
 var recovery_timer := 0.0
@@ -16,9 +20,24 @@ var impact_velocity := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("enemies")
+	spawn_position = global_position
 	if is_boss:
 		max_health = 500.0
 		move_speed = 1.75
+	else:
+		match archetype:
+			"grave_hunter":
+				max_health = 82.0
+				move_speed = 3.15
+			"corpse_eater":
+				max_health = 105.0
+				move_speed = 3.75
+			"cursed_knight":
+				max_health = 190.0
+				move_speed = 2.0
+			_:
+				max_health = 120.0
+				move_speed = 2.55
 	health = max_health
 	_build_creature()
 	var collider := CollisionShape3D.new()
@@ -69,6 +88,8 @@ func _build_creature() -> void:
 		add_child(crown)
 
 func _physics_process(delta: float) -> void:
+	if defeated:
+		return
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player")
 		return
@@ -87,7 +108,7 @@ func _physics_process(delta: float) -> void:
 		var offset := player.global_position - global_position
 		offset.y = 0
 		var distance := offset.length()
-		var attack_range := 2.35 if is_boss else 1.65
+		var attack_range := 2.35 if is_boss else (2.35 if archetype == "grave_hunter" else 1.65)
 		if windup_timer > 0.0:
 			windup_timer -= delta
 			velocity.x = 0
@@ -138,12 +159,24 @@ func _perform_attack() -> void:
 		attack_flash.visible = false
 	if not is_instance_valid(player):
 		return
-	var distance := global_position.distance_to(player.global_position)
-	if distance <= (3.0 if is_boss else 2.0):
-		if player.has_method("receive_damage"):
-			var push := (player.global_position - global_position).normalized()
-			player.receive_damage((28.0 if phase_two else 23.0) if is_boss else 12.0, push)
-	recovery_timer = 0.65 if is_boss else 0.42
+	var offset := player.global_position - global_position
+	var distance := offset.length()
+	var push := offset.normalized()
+	if is_boss:
+		var attack_radius := 4.25 if attack_pattern % 3 == 1 else 3.15
+		var damage := (39.0 if phase_two else 32.0) if attack_pattern % 3 == 1 else ((34.0 if phase_two else 28.0) if attack_pattern % 3 == 2 else (28.0 if phase_two else 23.0))
+		if distance <= attack_radius and player.has_method("receive_damage"):
+			player.receive_damage(damage, push * (8.5 if attack_pattern % 3 == 1 else 6.0))
+		if attack_pattern % 3 == 2:
+			velocity.x = push.x * 8.0
+			velocity.z = push.z * 8.0
+		attack_pattern += 1
+	else:
+		var attack_radius := 2.65 if archetype == "grave_hunter" else 2.0
+		var damage := 16.0 if archetype == "cursed_knight" else (14.0 if archetype == "corpse_eater" else 11.0)
+		if distance <= attack_radius and player.has_method("receive_damage"):
+			player.receive_damage(damage, push * 4.5)
+	recovery_timer = 0.78 if is_boss else 0.48
 
 func _flash_phase_change() -> void:
 	if visual:
@@ -159,23 +192,26 @@ func apply_impact(direction: Vector3, force: float) -> void:
 	stagger_timer = maxf(stagger_timer, 0.22)
 
 func take_damage(amount: float, attacker: Node3D = null) -> void:
+	if defeated:
+		return
 	health = maxf(0.0, health - amount)
 	stagger_timer = 0.16
 	if attacker and is_boss and phase_two:
 		stagger_timer *= 0.6
 	if health <= 0.0:
+		defeated = true
+		if is_instance_valid(attacker) and attacker.has_method("add_souls"):
+			attacker.add_souls(250 if is_boss else (65 if archetype == "cursed_knight" else 30))
 		if is_boss:
 			var reward := Label3D.new()
 			reward.text = "حارس المقبرة سقط — الطريق انفتح"
 			reward.position = Vector3(0, 3.2, 0)
 			add_child(reward)
-			set_physics_process(false)
-			collision_layer = 0
-			collision_mask = 0
-			visible = false
-			remove_from_group("enemies")
-			return
-		queue_free()
+		set_physics_process(false)
+		collision_layer = 0
+		collision_mask = 0
+		visible = false
+		remove_from_group("enemies")
 
 func reset_encounter() -> void:
 	health = max_health
@@ -183,8 +219,14 @@ func reset_encounter() -> void:
 	windup_timer = 0.0
 	recovery_timer = 0.0
 	phase_two = false
+	attack_pattern = 0
+	defeated = false
+	global_position = spawn_position
+	velocity = Vector3.ZERO
+	impact_velocity = Vector3.ZERO
+	collision_layer = 1
+	collision_mask = 1
 	visible = true
 	if not is_in_group("enemies"):
 		add_to_group("enemies")
-	impact_velocity = Vector3.ZERO
 	set_physics_process(true)

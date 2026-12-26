@@ -1,0 +1,29 @@
+name: Godot headless validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'godot_project/**'
+      - '.github/workflows/godot-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: godot-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Godot 4.3
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: false
+      - name: Import project and parse scripts
+        run: godot --headless --editor --path godot_project --quit
+      - name: Launch main scene headlessly
+        run: godot --headless --path godot_project --quit-after 5

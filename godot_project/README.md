@@ -5,16 +5,18 @@ This is the native Godot project in the godot_project folder. The older browser 
 ## Current first-stage foundation
 
 - Landscape 3D third-person scene for the Ash Forest and Guardian Graveyard.
-- Procedural ruins, dead trees, a stone approach and an ember checkpoint.
+- Expanded 180×180 ash-forest ground, scattered ruins, dead trees, crypt entrance, watchtower and ritual monoliths.
+- Rest shrine interaction (keyboard E / touch button), healing, save and enemy reset.
 - SOFIAN movement, stamina, dodge, melee attacks, target lock and touch movement.
 - Jumping, gravity, fall-damage calculation and knockback reactions.
-- Five basic enemies and the Gravewarden boss with a second combat phase.
+- Four enemy archetypes with different health, speed and attack reach; Gravewarden with three rotating attack patterns and a second phase.
+- Soul rewards, persistent soul totals and a recoverable dropped-souls orb after death.
 - Twelve lightweight rigid-body props (crates/barrels) that can be pushed by weapon strikes.
 - Touch buttons for attack, dodge, target lock and jump.
 
 ## Honest development status
 
-This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are primitive placeholders; there are no final rigged models, animation sets, final sound design, full inventory/loot progression or Android export yet. The project has not been run in the Godot editor in this environment, so runtime and GDScript validation remain outstanding.
+This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are primitive placeholders; there are no final rigged models, animation sets, final sound design, full inventory/loot progression or Android export yet. Godot is not installed in the authoring container. A GitHub Actions headless validation workflow is included; until it completes successfully, GDScript and runtime validation remain unconfirmed.
 
 ## Run locally
 
