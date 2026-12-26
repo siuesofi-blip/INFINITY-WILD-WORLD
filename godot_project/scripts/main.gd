@@ -1,0 +1,184 @@
+extends Node3D
+
+const PlayerScript = preload("res://scripts/player.gd")
+const EnemyScript = preload("res://scripts/enemy.gd")
+
+var player: CharacterBody3D
+var enemies: Array[Node3D] = []
+var boss: Node3D
+var hud: CanvasLayer
+var message_label: Label
+var boss_bar: ProgressBar
+
+func _ready() -> void:
+	_build_environment()
+	_build_player()
+	_build_enemies()
+	_build_ui()
+
+func _build_environment() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.28, 0.30, 0.31)
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.34, 0.36, 0.35)
+	env.fog_density = 0.012
+	world_env.environment = env
+	add_child(world_env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -28, 0)
+	sun.light_energy = 1.15
+	sun.shadow_enabled = true
+	add_child(sun)
+
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "AshenGround"
+	var floor_mesh := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(100, 100)
+	floor_mesh.mesh = plane
+	var ground_mat := StandardMaterial3D.new()
+	ground_mat.albedo_color = Color(0.20, 0.19, 0.17)
+	ground_mat.roughness = 1.0
+	ground_mat.vertex_color_use_as_albedo = false
+	floor_mesh.material_override = ground_mat
+	floor_body.add_child(floor_mesh)
+	var floor_collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(100, 0.5, 100)
+	floor_collision.shape = box
+	floor_collision.position.y = -0.25
+	floor_body.add_child(floor_collision)
+	add_child(floor_body)
+
+	for i in range(34):
+		var angle := float(i) * TAU / 34.0
+		var radius := 12.0 + float((i * 7) % 11)
+		_make_ruin(Vector3(cos(angle) * radius, 0, sin(angle) * radius), i)
+
+	for i in range(42):
+		var x := float((i * 17) % 47) - 23.0
+		var z := float((i * 29) % 47) - 23.0
+		if Vector2(x, z).length() > 5.0:
+			_make_dead_tree(Vector3(x, 0, z), i)
+
+func _make_ruin(pos: Vector3, seed: int) -> void:
+	var mesh := MeshInstance3D.new()
+	var block := BoxMesh.new()
+	block.size = Vector3(1.2 + float(seed % 3) * 0.3, 1.5 + float(seed % 4) * 0.4, 1.0)
+	mesh.mesh = block
+	mesh.position = pos + Vector3(0, block.size.y * 0.5, 0)
+	mesh.rotation.y = float(seed) * 0.7
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.24, 0.23, 0.22)
+	material.roughness = 0.96
+	mesh.material_override = material
+	add_child(mesh)
+
+func _make_dead_tree(pos: Vector3, seed: int) -> void:
+	var trunk := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.12
+	cylinder.bottom_radius = 0.28
+	cylinder.height = 3.8 + float(seed % 4)
+	trunk.mesh = cylinder
+	trunk.position = pos + Vector3(0, cylinder.height * 0.5, 0)
+	trunk.rotation.z = sin(float(seed)) * 0.16
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.12, 0.105, 0.09)
+	trunk.material_override = bark
+	add_child(trunk)
+	for branch in range(3):
+		var limb := MeshInstance3D.new()
+		var limb_mesh := CylinderMesh.new()
+		limb_mesh.top_radius = 0.035
+		limb_mesh.bottom_radius = 0.09
+		limb_mesh.height = 1.7
+		limb.mesh = limb_mesh
+		limb.position = trunk.position + Vector3(sin(float(seed + branch)) * 0.55, 1.0 + branch * 0.45, cos(float(seed + branch)) * 0.45)
+		limb.rotation_degrees = Vector3(0, branch * 120, 48 - branch * 35)
+		limb.material_override = bark
+		add_child(limb)
+
+func _build_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "SOFIAN"
+	player.set_script(PlayerScript)
+	player.position = Vector3(0, 1.0, 8)
+	add_child(player)
+	var camera_rig := Node3D.new()
+	camera_rig.name = "CameraRig"
+	camera_rig.position = Vector3(0, 1.5, 0)
+	player.add_child(camera_rig)
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 3.5, 7.5)
+	camera.rotation_degrees.x = -18
+	camera.current = true
+	camera_rig.add_child(camera)
+	player.set("camera_rig", camera_rig)
+
+func _build_enemies() -> void:
+	for i in range(5):
+		var enemy := CharacterBody3D.new()
+		enemy.name = "AshWraith_%02d" % i
+		enemy.set_script(EnemyScript)
+		enemy.position = Vector3(-10 + i * 4.5, 0.9, -8 - (i % 2) * 5)
+		add_child(enemy)
+		enemies.append(enemy)
+	boss = CharacterBody3D.new()
+	boss.name = "Gravewarden"
+	boss.set_script(EnemyScript)
+	boss.set("is_boss", true)
+	boss.position = Vector3(0, 1, -22)
+	add_child(boss)
+	enemies.append(boss)
+
+func _build_ui() -> void:
+	hud = CanvasLayer.new()
+	add_child(hud)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(22, 20)
+	panel.custom_minimum_size = Vector2(260, 92)
+	hud.add_child(panel)
+	var stack := VBoxContainer.new()
+	panel.add_child(stack)
+	var name_label := Label.new()
+	name_label.text = "SOFIAN  •  THE EXILED"
+	stack.add_child(name_label)
+	var hp := ProgressBar.new()
+	hp.max_value = 100
+	hp.value = 100
+	hp.show_percentage = false
+	hp.name = "Health"
+	stack.add_child(hp)
+	var stamina := ProgressBar.new()
+	stamina.max_value = 100
+	stamina.value = 100
+	stamina.show_percentage = false
+	stamina.name = "Stamina"
+	stack.add_child(stamina)
+	message_label = Label.new()
+	message_label.text = "غابة الرماد — اعثر على حارس المقبرة"
+	message_label.position = Vector2(22, 128)
+	hud.add_child(message_label)
+	var boss_title := Label.new()
+	boss_title.text = "حارس المقبرة"
+	boss_title.position = Vector2(490, 24)
+	boss_title.size = Vector2(300, 26)
+	boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud.add_child(boss_title)
+	boss_bar = ProgressBar.new()
+	boss_bar.position = Vector2(430, 52)
+	boss_bar.size = Vector2(420, 14)
+	boss_bar.max_value = 500
+	boss_bar.value = 500
+	hud.add_child(boss_bar)
+	var hint := Label.new()
+	hint.text = "WASD حركة  •  زر الفأرة هجوم  •  Space تفادي"
+	hint.position = Vector2(22, 680)
+	hud.add_child(hint)
