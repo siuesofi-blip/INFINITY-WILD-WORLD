@@ -85,6 +85,7 @@ func _build_environment() -> void:
 	_build_checkpoint()
 	_build_physics_props()
 	_build_stage_landmarks()
+	_build_lore_relics()
 
 
 func _build_physics_props() -> void:
@@ -420,3 +421,45 @@ func _build_stage_landmarks() -> void:
 		monolith.rotation.y = angle
 		monolith.material_override = stone
 		add_child(monolith)
+
+func _build_lore_relics() -> void:
+	var relic_positions := [Vector3(-24, 1.0, -36), Vector3(29, 1.0, -48), Vector3(0, 1.0, -68)]
+	var relic_titles := ["ذكرى البوابة", "سجل برج الرماد", "قسم الحراس"]
+	var relic_lore := [
+		"هنا سقط أول حراس إيلدورا أمام اللعنة.",
+		"كان البرج يراقب الطريق قبل أن يبتلع الضباب المملكة.",
+		"أقسم الحراس حماية العرش، ثم نسيهم العرش."
+	]
+	for i in range(relic_positions.size()):
+		var relic := Area3D.new()
+		relic.name = "ForgottenMemory_%02d" % i
+		relic.position = relic_positions[i]
+		var crystal := MeshInstance3D.new()
+		var crystal_mesh := CylinderMesh.new()
+		crystal_mesh.top_radius = 0.12
+		crystal_mesh.bottom_radius = 0.32
+		crystal_mesh.height = 0.85
+		crystal.mesh = crystal_mesh
+		crystal.rotation_degrees.z = 8.0
+		var crystal_mat := StandardMaterial3D.new()
+		crystal_mat.albedo_color = Color(0.06, 0.35, 0.48)
+		crystal_mat.emission_enabled = true
+		crystal_mat.emission = Color(0.025, 0.32, 0.55)
+		crystal_mat.metallic = 0.55
+		crystal.material_override = crystal_mat
+		relic.add_child(crystal)
+		var relic_collision := CollisionShape3D.new()
+		var relic_sphere := SphereShape3D.new()
+		relic_sphere.radius = 1.35
+		relic_collision.shape = relic_sphere
+		relic.add_child(relic_collision)
+		relic.body_entered.connect(_on_lore_relic_entered.bind(relic, relic_titles[i], relic_lore[i]))
+		add_child(relic)
+
+func _on_lore_relic_entered(body: Node3D, relic: Area3D, title: String, lore: String) -> void:
+	if body != player or not is_instance_valid(relic):
+		return
+	player.add_souls(45)
+	if message_label:
+		message_label.text = title + " — " + lore
+	relic.queue_free()

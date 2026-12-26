@@ -50,26 +50,48 @@ func _ready() -> void:
 
 func _build_creature() -> void:
 	visual = MeshInstance3D.new()
+	var body_radius := 0.62 if is_boss else 0.38
+	var body_height := 1.9 if is_boss else 1.25
+	var skin_color := Color(0.105, 0.075, 0.07) if is_boss else Color(0.19, 0.12, 0.12)
+	var eye_color := Color(0.9, 0.035, 0.008)
+	if not is_boss:
+		match archetype:
+			"grave_hunter":
+				body_radius = 0.31
+				body_height = 1.45
+				skin_color = Color(0.075, 0.12, 0.16)
+				eye_color = Color(0.9, 0.48, 0.08)
+			"corpse_eater":
+				body_radius = 0.47
+				body_height = 1.38
+				skin_color = Color(0.12, 0.17, 0.095)
+				eye_color = Color(0.55, 0.9, 0.12)
+			"cursed_knight":
+				body_radius = 0.48
+				body_height = 1.62
+				skin_color = Color(0.16, 0.17, 0.19)
+				eye_color = Color(0.95, 0.08, 0.015)
 	var body := CapsuleMesh.new()
-	body.radius = 0.62 if is_boss else 0.38
-	body.height = 1.9 if is_boss else 1.25
+	body.radius = body_radius
+	body.height = body_height
 	visual.mesh = body
-	visual.position.y = 1.0 if is_boss else 0.72
+	visual.position.y = 1.0 if is_boss else body_height * 0.58
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.105, 0.075, 0.07) if is_boss else Color(0.19, 0.12, 0.12)
+	skin.albedo_color = skin_color
+	skin.metallic = 0.62 if archetype == "cursed_knight" or is_boss else 0.12
 	skin.roughness = 0.9
 	visual.material_override = skin
 	add_child(visual)
 	var eye_mat := StandardMaterial3D.new()
-	eye_mat.albedo_color = Color(0.9, 0.035, 0.008)
+	eye_mat.albedo_color = eye_color
 	eye_mat.emission_enabled = true
-	eye_mat.emission = Color(0.9, 0.025, 0.004)
+	eye_mat.emission = eye_color
 	for side in [-1.0, 1.0]:
 		var eye := MeshInstance3D.new()
 		var eye_mesh := SphereMesh.new()
 		eye_mesh.radius = 0.075 if is_boss else 0.045
 		eye.mesh = eye_mesh
-		eye.position = Vector3(side * 0.2, visual.position.y + 0.2, -0.34)
+		eye.position = Vector3(side * (0.2 if is_boss else 0.15), visual.position.y + 0.2, -body_radius * 0.82)
 		eye.material_override = eye_mat
 		add_child(eye)
 	if is_boss:

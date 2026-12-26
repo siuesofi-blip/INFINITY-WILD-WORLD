@@ -78,6 +78,32 @@ func _build_body() -> void:
 	cloth.roughness = 0.96
 	cloak.material_override = cloth
 	visual.add_child(cloak)
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.13
+		arm_mesh.height = 0.72
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * 0.42, 1.18, -0.015)
+		arm.rotation.z = side * 0.16
+		arm.material_override = armor
+		visual.add_child(arm)
+		var leg := MeshInstance3D.new()
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.16
+		leg_mesh.height = 0.82
+		leg.mesh = leg_mesh
+		leg.position = Vector3(side * 0.19, 0.48, 0.015)
+		leg.material_override = armor
+		visual.add_child(leg)
+		var shoulder := MeshInstance3D.new()
+		var shoulder_mesh := SphereMesh.new()
+		shoulder_mesh.radius = 0.22
+		shoulder_mesh.height = 0.32
+		shoulder.mesh = shoulder_mesh
+		shoulder.position = Vector3(side * 0.37, 1.48, 0)
+		shoulder.material_override = armor
+		visual.add_child(shoulder)
 
 func _build_weapon() -> void:
 	var blade := MeshInstance3D.new()
@@ -92,6 +118,22 @@ func _build_weapon() -> void:
 	metal.roughness = 0.19
 	blade.material_override = metal
 	visual.add_child(blade)
+	var guard := MeshInstance3D.new()
+	var guard_mesh := BoxMesh.new()
+	guard_mesh.size = Vector3(0.34, 0.065, 0.11)
+	guard.mesh = guard_mesh
+	guard.position = Vector3(0.43, 0.59, -0.32)
+	guard.material_override = metal
+	visual.add_child(guard)
+	var grip := MeshInstance3D.new()
+	var grip_mesh := CylinderMesh.new()
+	grip_mesh.top_radius = 0.045
+	grip_mesh.bottom_radius = 0.045
+	grip_mesh.height = 0.28
+	grip.mesh = grip_mesh
+	grip.position = Vector3(0.43, 0.42, -0.32)
+	grip.material_override = armor
+	visual.add_child(grip)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
