@@ -88,7 +88,7 @@ jobs:
         run: |
           mkdir -p build
           cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
-          godot --headless --verbose --path godot_project --export-debug "Android" build/INFINITY_WILD_WORLD-debug.apk
+          godot --headless --verbose --path godot_project --export-debug "Android" ../build/INFINITY_WILD_WORLD-debug.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
