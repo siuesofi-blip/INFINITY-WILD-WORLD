@@ -39,6 +39,7 @@ var visual_time := 0.0
 var attack_anim_timer := 0.0
 var heavy_anim_timer := 0.0
 var collected_pickups: Array[String] = []
+var weapon_level := 0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -316,7 +317,7 @@ func _attack() -> void:
 		var to_enemy := offset.normalized()
 		if distance < 2.65 and facing.dot(to_enemy) > 0.18:
 			if node.has_method("take_damage"):
-				node.take_damage(48.0 if attack_number % 3 == 0 else 36.0, self)
+				node.take_damage((48.0 if attack_number % 3 == 0 else 36.0) * (1.0 + weapon_level * 0.18), self)
 			if node.has_method("apply_impact"):
 				node.apply_impact(to_enemy, 5.5 if attack_number % 3 == 0 else 3.2)
 	for prop in get_tree().get_nodes_in_group("physics_props"):
@@ -336,7 +337,7 @@ func _heavy_attack() -> void:
 		var direction := offset.normalized()
 		if distance < 3.25 and (-global_transform.basis.z).dot(direction) > -0.05:
 			if node.has_method("take_damage"):
-				node.take_damage(88.0, self)
+				node.take_damage(88.0 * (1.0 + weapon_level * 0.18), self)
 			if node.has_method("apply_impact"):
 				node.apply_impact(direction, 10.0)
 	for prop in get_tree().get_nodes_in_group("physics_props"):
@@ -365,6 +366,27 @@ func activate_checkpoint(point: Vector3) -> void:
 	stamina_regen_delay = 0.0
 	hurt_timer = 0.0
 	_save_progress()
+
+func upgrade_weapon() -> bool:
+	if weapon_level >= 3:
+		return false
+	var cost := 180 + weapon_level * 140
+	if souls < cost:
+		return false
+	souls -= cost
+	weapon_level += 1
+	if is_instance_valid(weapon_blade):
+		var blade_material := StandardMaterial3D.new()
+		blade_material.albedo_color = Color(0.62 + weapon_level * 0.08, 0.66 + weapon_level * 0.07, 0.7 + weapon_level * 0.06)
+		blade_material.metallic = 0.96
+		blade_material.roughness = maxf(0.1, 0.2 - weapon_level * 0.025)
+		if weapon_level >= 2:
+			blade_material.emission_enabled = true
+			blade_material.emission = Color(0.025, 0.12, 0.18) if weapon_level == 2 else Color(0.18, 0.07, 0.015)
+		weapon_blade.material_override = blade_material
+		weapon_blade.scale = Vector3(1.0 + weapon_level * 0.04, 1.0 + weapon_level * 0.08, 1.0)
+	_save_progress()
+	return true
 
 func has_collected_pickup(pickup_id: String) -> bool:
 	return collected_pickups.has(pickup_id)
@@ -440,6 +462,7 @@ func _save_progress() -> void:
 	config.set_value("progress", "souls", souls)
 	config.set_value("progress", "lost_souls", lost_souls)
 	config.set_value("progress", "potions", potions)
+	config.set_value("progress", "weapon_level", weapon_level)
 	config.set_value("progress", "collected_pickups", PackedStringArray(collected_pickups))
 	var error := config.save("user://infinity_save.cfg")
 	if error != OK:
@@ -459,6 +482,7 @@ func _load_progress() -> void:
 	souls = int(config.get_value("progress", "souls", 0))
 	lost_souls = int(config.get_value("progress", "lost_souls", 0))
 	potions = clampi(int(config.get_value("progress", "potions", 3)), 0, 5)
+	weapon_level = clampi(int(config.get_value("progress", "weapon_level", 0)), 0, 3)
 	collected_pickups.clear()
 	var saved_pickups: PackedStringArray = config.get_value("progress", "collected_pickups", PackedStringArray())
 	for pickup_id in saved_pickups:

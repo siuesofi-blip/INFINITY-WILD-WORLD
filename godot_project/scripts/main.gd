@@ -57,9 +57,14 @@ func _process(_delta: float) -> void:
 			title.visible = boss_visible
 			title.text = "حارس المقبرة — المرحلة الثانية" if boss.phase_two else "حارس المقبرة"
 	if souls_label and is_instance_valid(player):
-		souls_label.text = "الأرواح: %d   |   جرعات: %d" % [player.souls, player.potions]
+		souls_label.text = "الأرواح: %d   |   جرعات: %d   |   السيف: +%d" % [player.souls, player.potions, player.weapon_level]
 	if checkpoint_near and Input.is_action_just_pressed("interact"):
 		_rest_at_checkpoint()
+	if checkpoint_near and Input.is_action_just_pressed("upgrade_weapon"):
+		if player.upgrade_weapon():
+			message_label.text = "تمت ترقية السيف إلى المستوى %d" % player.weapon_level
+		else:
+			message_label.text = "تحتاج إلى أرواح أكثر أو أن السيف بلغ المستوى الأقصى"
 	elif stage_exit_near and Input.is_action_just_pressed("interact"):
 		if boss_defeated:
 			_complete_first_stage()
@@ -390,6 +395,7 @@ func _build_mobile_controls() -> void:
 	_add_action_button("ثقيل", "heavy_attack", Vector2(-112, -325), Vector2(72, 64))
 	_add_action_button("جرعة", "use_potion", Vector2(-205, -325), Vector2(72, 64))
 	_add_action_button("سحر", "cast_spell", Vector2(-300, -325), Vector2(72, 64))
+	_add_action_button("ترقية", "upgrade_weapon", Vector2(-410, -85), Vector2(82, 72))
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
