@@ -103,7 +103,7 @@ function animate(){
  }
  renderer.render(scene,camera);
 }
-function start(){if(started)return;started=true;$('menu').classList.add('hidden');$('game').style.display='block';clock=new THREE.Clock();animate();toast('اتبع الطريق بين القبور… وابحث عن شعلة الرماد');}
+function start(){if(started)return;started=true;try{if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}$('menu').classList.add('hidden');$('game').style.display='block';clock=new THREE.Clock();animate();toast('اتبع الطريق بين القبور… وابحث عن شعلة الرماد');}
 $('start').onclick=start;$('pause').onclick=()=>{if(!started||dead)return;paused=true;$('pauseMenu').classList.remove('hidden')};$('resume').onclick=()=>{paused=false;$('pauseMenu').classList.add('hidden')};$('restart').onclick=()=>location.reload();$('retry').onclick=()=>location.reload();
 document.querySelectorAll('[data-act]').forEach(b=>{const fn=()=>({attack:()=>attack(false),heavy:()=>attack(true),dodge,heal,interact,parry,lock:lockTarget}[b.dataset.act]());b.addEventListener('pointerdown',e=>{e.preventDefault();fn()})});
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack()}if(e.code==='ShiftLeft')dodge();if(e.code==='KeyE')interact();if(e.code==='KeyQ')heal();if(e.code==='KeyR')parry();if(e.code==='Tab'){e.preventDefault();lockTarget()}});addEventListener('keyup',e=>keys[e.code]=false);
