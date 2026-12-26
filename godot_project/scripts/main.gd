@@ -70,7 +70,7 @@ func _process(_delta: float) -> void:
 			title.visible = boss_visible
 			title.text = "حارس المقبرة — المرحلة الثانية" if boss.phase_two else "حارس المقبرة"
 	if souls_label and is_instance_valid(player):
-		souls_label.text = "الأرواح: %d   |   جرعات: %d   |   السيف: +%d" % [player.souls, player.potions, player.weapon_level]
+		souls_label.text = "الأرواح: %d   |   جرعات: %d   |   سيف: +%d   |   درع: +%d" % [player.souls, player.potions, player.weapon_level, player.armor_level]
 		relics_label.text = "الذكريات: %d / 3" % player.collected_relics.size()
 		inventory_content.text = _get_inventory_text()
 	if checkpoint_near and Input.is_action_just_pressed("interact"):

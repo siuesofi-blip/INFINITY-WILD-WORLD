@@ -50,6 +50,7 @@ func _ready() -> void:
 	stamina = max_stamina
 	_load_progress()
 	_build_body()
+	_apply_armor_appearance()
 	_build_weapon()
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
@@ -158,6 +159,22 @@ func _build_body() -> void:
 		shoulder.material_override = armor
 		visual.add_child(shoulder)
 
+func _apply_armor_appearance() -> void:
+	if not is_instance_valid(visual):
+		return
+	var chest := visual.get_node_or_null("ChestPlate") as MeshInstance3D
+	if not is_instance_valid(chest):
+		return
+	var plate := StandardMaterial3D.new()
+	plate.albedo_color = Color(0.13, 0.15, 0.17).lightened(float(armor_level) * 0.12)
+	plate.metallic = 0.94
+	plate.roughness = maxf(0.16, 0.28 - float(armor_level) * 0.035)
+	if armor_level == 3:
+		plate.emission_enabled = true
+		plate.emission = Color(0.11, 0.035, 0.012)
+	chest.material_override = plate
+	chest.scale = Vector3(1.0 + float(armor_level) * 0.035, 1.0 + float(armor_level) * 0.025, 1.0)
+
 func _build_weapon() -> void:
 	var blade := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -191,6 +208,20 @@ func _build_weapon() -> void:
 	grip_mat.roughness = 0.82
 	grip.material_override = grip_mat
 	visual.add_child(grip)
+	_apply_weapon_appearance()
+
+func _apply_weapon_appearance() -> void:
+	if not is_instance_valid(weapon_blade):
+		return
+	var blade_material := StandardMaterial3D.new()
+	blade_material.albedo_color = Color(0.58, 0.62, 0.66) if weapon_level == 0 else Color(0.62 + weapon_level * 0.08, 0.66 + weapon_level * 0.07, 0.7 + weapon_level * 0.06)
+	blade_material.metallic = 0.96
+	blade_material.roughness = maxf(0.1, 0.2 - weapon_level * 0.025)
+	if weapon_level >= 2:
+		blade_material.emission_enabled = true
+		blade_material.emission = Color(0.025, 0.12, 0.18) if weapon_level == 2 else Color(0.18, 0.07, 0.015)
+	weapon_blade.material_override = blade_material
+	weapon_blade.scale = Vector3(1.0 + weapon_level * 0.04, 1.0 + weapon_level * 0.08, 1.0)
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
@@ -431,16 +462,7 @@ func upgrade_weapon() -> bool:
 		return false
 	souls -= cost
 	weapon_level += 1
-	if is_instance_valid(weapon_blade):
-		var blade_material := StandardMaterial3D.new()
-		blade_material.albedo_color = Color(0.62 + weapon_level * 0.08, 0.66 + weapon_level * 0.07, 0.7 + weapon_level * 0.06)
-		blade_material.metallic = 0.96
-		blade_material.roughness = maxf(0.1, 0.2 - weapon_level * 0.025)
-		if weapon_level >= 2:
-			blade_material.emission_enabled = true
-			blade_material.emission = Color(0.025, 0.12, 0.18) if weapon_level == 2 else Color(0.18, 0.07, 0.015)
-		weapon_blade.material_override = blade_material
-		weapon_blade.scale = Vector3(1.0 + weapon_level * 0.04, 1.0 + weapon_level * 0.08, 1.0)
+	_apply_weapon_appearance()
 	_save_progress()
 	return true
 
@@ -452,17 +474,7 @@ func upgrade_armor() -> bool:
 		return false
 	souls -= cost
 	armor_level += 1
-	var chest := visual.get_node_or_null("ChestPlate") as MeshInstance3D if is_instance_valid(visual) else null
-	if is_instance_valid(chest):
-		var plate := StandardMaterial3D.new()
-		plate.albedo_color = Color(0.16, 0.18, 0.20).lightened(float(armor_level) * 0.12)
-		plate.metallic = 0.94
-		plate.roughness = maxf(0.16, 0.28 - float(armor_level) * 0.035)
-		if armor_level == 3:
-			plate.emission_enabled = true
-			plate.emission = Color(0.11, 0.035, 0.012)
-		chest.material_override = plate
-		chest.scale = Vector3(1.0 + float(armor_level) * 0.035, 1.0 + float(armor_level) * 0.025, 1.0)
+	_apply_armor_appearance()
 	_save_progress()
 	return true
 
