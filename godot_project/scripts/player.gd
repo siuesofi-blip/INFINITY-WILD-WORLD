@@ -13,6 +13,7 @@ var visual: Node3D
 var weapon_hitbox: Area3D
 
 func _ready() -> void:
+	add_to_group("player")
 	health = max_health
 	stamina = max_stamina
 	_build_body()
@@ -110,3 +111,10 @@ func _attack() -> void:
 		if distance < 2.6 and facing.dot(to_enemy) > 0.25:
 			if node.has_method("take_damage"):
 				node.take_damage(45.0)
+
+func receive_damage(amount: float) -> void:
+	if dodge_timer > 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	if health <= 0.0:
+		get_tree().reload_current_scene()
