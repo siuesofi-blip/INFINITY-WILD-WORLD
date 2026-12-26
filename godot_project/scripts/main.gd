@@ -25,6 +25,8 @@ var gate_left: Node3D
 var gate_right: Node3D
 var stage_complete_label: Label
 var loot_collected_count := 0
+var city_npcs: Array[Dictionary] = []
+var nearby_city_npc: Dictionary = {}
 
 
 func _ready() -> void:
@@ -73,7 +75,10 @@ func _process(_delta: float) -> void:
 		souls_label.text = "الأرواح: %d   |   جرعات: %d   |   سيف: +%d   |   درع: +%d" % [player.souls, player.potions, player.weapon_level, player.armor_level]
 		relics_label.text = "الذكريات: %d / 3" % player.collected_relics.size()
 		inventory_content.text = _get_inventory_text()
-	if checkpoint_near and Input.is_action_just_pressed("interact"):
+	nearby_city_npc = _find_nearest_city_npc()
+	if not nearby_city_npc.is_empty() and Input.is_action_just_pressed("interact"):
+		_interact_with_city_npc(nearby_city_npc)
+	elif checkpoint_near and Input.is_action_just_pressed("interact"):
 		_rest_at_checkpoint()
 	if checkpoint_near and Input.is_action_just_pressed("upgrade_weapon"):
 		if player.upgrade_weapon():
@@ -346,6 +351,16 @@ func _build_ashen_city() -> void:
 	sigil.height = 1.56
 	_city_mesh(city, sigil, Vector3(-33.9, 5.4, 0), ember, "CitySigil")
 
+	# Citizens, faction roles and local stories make the market feel inhabited.
+	var resident_data := [
+		["ميرا — تاجرة الرماد", "التاجر", Vector3(-8.0, 0.0, -5.5), Color(0.30, 0.16, 0.10), "أبيع الجرعات والخرائط. لا تثق بالضباب خارج الأسوار."],
+		["دارِن — حدّاد السور", "الحداد", Vector3(8.0, 0.0, -5.0), Color(0.22, 0.25, 0.29), "السيف الجيد لا ينقذك إن لم تتعلم توقيت الصد."],
+		["إيلين — حافظة الذكريات", "حافظة الذكريات", Vector3(-8.0, 0.0, 6.0), Color(0.20, 0.16, 0.29), "ثلاث ذكريات تربط هذه المدينة بالمقبرة. اجمعها قبل مواجهة الحارس."],
+		["رود — حارس البوابة", "الحارس", Vector3(8.0, 0.0, 6.0), Color(0.17, 0.22, 0.25), "البوابة الغربية لا تفتح إلا بعد سقوط حارس القبور."],
+		["سافا — الناجية", "الناجية", Vector3(0.0, 0.0, 11.0), Color(0.29, 0.20, 0.12), "كانت الشوارع مليئة بالناس. الآن لا نسمع إلا الأجراس."]
+	]
+	for data in resident_data:
+		_create_city_resident(city, data[0], data[1], data[2], data[3], data[4], gold, window_glow)
 	# Market stalls, awnings, crates and lanterns create lived-in detail.
 	for i in range(6):
 		var stall := Node3D.new()
@@ -461,7 +476,138 @@ func _create_ashen_house(parent: Node3D, location: Vector3, facing: float, index
 	var chimney := BoxMesh.new()
 	chimney.size = Vector3(0.8, 1.5, 0.8)
 	_city_mesh(house, chimney, Vector3(width * 0.27, height + 1.25, depth * 0.18), dark_stone, "Chimney")
+	# Visible, furnished interiors through the open front doorway.
+	var floor_mesh := BoxMesh.new()
+	floor_mesh.size = Vector3(width - 0.8, 0.16, depth - 0.8)
+	_city_mesh(house, floor_mesh, Vector3(0, 0.12, 0), dark_stone, "InteriorFloor")
+	var table_mesh := BoxMesh.new()
+	table_mesh.size = Vector3(1.8, 0.16, 1.1)
+	_city_mesh(house, table_mesh, Vector3(0.0, 1.05, 0.2), timber, "InteriorTable")
+	for side in [-1.0, 1.0]:
+		var leg_mesh := BoxMesh.new()
+		leg_mesh.size = Vector3(0.14, 0.9, 0.14)
+		_city_mesh(house, leg_mesh, Vector3(side * 0.72, 0.56, 0.2), timber, "TableLeg")
+	var shelf_mesh := BoxMesh.new()
+	shelf_mesh.size = Vector3(1.65, 1.8, 0.38)
+	_city_mesh(house, shelf_mesh, Vector3(-width * 0.28, 1.05, depth * 0.2), timber, "InteriorShelf")
+	var interior_light := OmniLight3D.new()
+	interior_light.light_color = Color(1.0, 0.42, 0.16)
+	interior_light.light_energy = 0.35
+	interior_light.omni_range = 5.5
+	interior_light.position = Vector3(0, 3.4, 0)
+	house.add_child(interior_light)
 	parent.add_child(house)
+
+
+func _create_city_resident(parent: Node3D, resident_name: String, role: String, at: Vector3, cloth_color: Color, dialogue: String, metal_material: Material, glow_material: Material) -> void:
+	var resident := Node3D.new()
+	resident.name = "Resident_" + role.replace(" ", "_")
+	resident.position = at
+	var cloth := _city_material(cloth_color, 0.0, 0.96)
+	var skin := _city_material(Color(0.42, 0.29, 0.22), 0.0, 0.9)
+	var torso := CapsuleMesh.new()
+	torso.radius = 0.34
+	torso.height = 1.15
+	_city_mesh(resident, torso, Vector3(0, 1.05, 0), cloth, "Clothing")
+	var head := SphereMesh.new()
+	head.radius = 0.22
+	head.height = 0.44
+	_city_mesh(resident, head, Vector3(0, 1.82, 0), skin, "Face")
+	var hood := SphereMesh.new()
+	hood.radius = 0.255
+	hood.height = 0.34
+	var hood_instance := _city_mesh(resident, hood, Vector3(0, 1.97, 0.015), cloth, "Hood")
+	hood_instance.scale = Vector3(1.0, 0.78, 1.0)
+	for side in [-1.0, 1.0]:
+		var arm := CapsuleMesh.new()
+		arm.radius = 0.095
+		arm.height = 0.62
+		var arm_instance := _city_mesh(resident, arm, Vector3(side * 0.36, 1.05, 0.0), cloth, "Sleeve")
+		arm_instance.rotation.z = side * -0.18
+		var leg := CapsuleMesh.new()
+		leg.radius = 0.12
+		leg.height = 0.68
+		_city_mesh(resident, leg, Vector3(side * 0.15, 0.37, 0.0), skin, "Boot")
+	var belt := BoxMesh.new()
+	belt.size = Vector3(0.68, 0.12, 0.4)
+	_city_mesh(resident, belt, Vector3(0, 0.78, -0.02), metal_material, "Belt")
+	var eyes := StandardMaterial3D.new()
+	eyes.albedo_color = Color(0.9, 0.19, 0.045)
+	eyes.emission_enabled = true
+	eyes.emission = Color(0.45, 0.035, 0.006)
+	for side in [-1.0, 1.0]:
+		var eye := SphereMesh.new()
+		eye.radius = 0.025
+		eye.height = 0.05
+		_city_mesh(resident, eye, Vector3(side * 0.085, 1.84, -0.205), eyes, "Eye")
+	var name_tag := Label3D.new()
+	name_tag.text = resident_name
+	name_tag.position = Vector3(0, 2.42, 0)
+	name_tag.font_size = 30
+	name_tag.pixel_size = 0.004
+	name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	name_tag.modulate = Color(0.91, 0.78, 0.56)
+	resident.add_child(name_tag)
+	if role == "التاجر":
+		var pack := BoxMesh.new()
+		pack.size = Vector3(0.42, 0.48, 0.28)
+		_city_mesh(resident, pack, Vector3(0, 1.1, 0.27), metal_material, "MerchantPack")
+	elif role == "الحداد":
+		var hammer := BoxMesh.new()
+		hammer.size = Vector3(0.12, 0.72, 0.12)
+		_city_mesh(resident, hammer, Vector3(0.48, 1.0, -0.05), metal_material, "SmithHammer")
+	elif role == "الحارس":
+		var spear := CylinderMesh.new()
+		spear.top_radius = 0.025
+		spear.bottom_radius = 0.055
+		spear.height = 2.15
+		var spear_instance := _city_mesh(resident, spear, Vector3(0.48, 1.15, 0), metal_material, "GuardSpear")
+		spear_instance.rotation.z = -0.16
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.3, 0.1)
+	lamp.light_energy = 0.12
+	lamp.omni_range = 2.4
+	lamp.position.y = 2.0
+	resident.add_child(lamp)
+	parent.add_child(resident)
+	city_npcs.append({"node": resident, "name": resident_name, "role": role, "dialogue": dialogue})
+
+func _find_nearest_city_npc() -> Dictionary:
+	if not is_instance_valid(player):
+		return {}
+	var nearest: Dictionary = {}
+	var nearest_distance := 3.2
+	for npc in city_npcs:
+		var resident: Node3D = npc["node"]
+		if not is_instance_valid(resident):
+			continue
+		var distance := player.global_position.distance_to(resident.global_position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = npc
+	return nearest
+
+func _interact_with_city_npc(npc: Dictionary) -> void:
+	if not is_instance_valid(message_label):
+		return
+	var role: String = npc["role"]
+	var dialogue: String = npc["dialogue"]
+	if role == "التاجر":
+		if player.potions < 5 and player.souls >= 35:
+			player.souls -= 35
+			player.potions += 1
+			dialogue = "صفقة موفقة. حصلت على جرعة علاج مقابل 35 روحاً."
+		else:
+			dialogue = "جرعة العلاج تكلف 35 روحاً. احتفظ بمكان فارغ في حقيبتك."
+	elif role == "الحداد":
+		if player.souls >= 80 and player.weapon_level < 3:
+			if player.upgrade_weapon():
+				dialogue = "سمعت معدن سيفك يغني من جديد. تمت ترقيته."
+		else:
+			dialogue = "أستطيع تقوية سيفك مقابل 80 روحاً، حتى المستوى الثالث."
+	elif role == "حافظة الذكريات":
+		dialogue = "الذكريات التي عثرت عليها: %d من 3. %s" % [player.collected_relics.size(), dialogue]
+	message_label.text = "%s\n%s" % [npc["name"], dialogue]
 
 func _build_world_boundaries() -> void:
 	var half_extent := 87.0
