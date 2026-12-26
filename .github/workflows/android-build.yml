@@ -64,10 +64,20 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/34.0.0"
           test -d "$ANDROID_HOME/ndk/23.2.8568313"
           test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
-      - name: Export Android debug APK
+      - name: Generate Android debug signing key
         shell: bash
         run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Export Android debug APK
+        shell: bash
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
           mkdir -p build
+          cp "$HOME/.android/debug.keystore" "$RUNNER_TEMP/debug.keystore"
           godot --headless --verbose --path godot_project --export-debug "Android" build/INFINITY_WILD_WORLD-debug.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
