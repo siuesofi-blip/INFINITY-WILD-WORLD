@@ -18,6 +18,9 @@ var move_touch_id := -1
 var move_touch_origin := Vector2.ZERO
 var touch_move := Vector2.ZERO
 var checkpoint_position := Vector3(0, 1.0, 8)
+var fall_start_y := 0.0
+var was_on_floor := true
+var knockback_velocity := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("player")
@@ -130,15 +133,28 @@ func _physics_process(delta: float) -> void:
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	if not is_on_floor():
+		if was_on_floor:
+			fall_start_y = global_position.y
 		velocity.y -= 24.0 * delta
 	else:
+		if not was_on_floor:
+			var fall_distance := fall_start_y - global_position.y
+			if fall_distance > 4.5:
+				receive_damage(minf(65.0, (fall_distance - 4.5) * 12.0))
 		velocity.y = -0.5
+	was_on_floor = is_on_floor()
+	velocity.x += knockback_velocity.x
+	velocity.z += knockback_velocity.z
+	knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, 22.0 * delta)
 
 	if Input.is_action_just_pressed("dodge") and stamina >= 28.0 and dodge_timer <= 0.0:
 		stamina -= 28.0
 		dodge_timer = 0.32
 		velocity.x = -global_transform.basis.z.x * dodge_speed
 		velocity.z = -global_transform.basis.z.z * dodge_speed
+	if Input.is_action_just_pressed("jump") and is_on_floor() and stamina >= 8.0:
+		stamina -= 8.0
+		velocity.y = 7.2
 	if Input.is_action_just_pressed("attack") and attack_cooldown <= 0.0 and stamina >= 16.0:
 		stamina -= 16.0
 		attack_cooldown = 0.62
@@ -174,11 +190,19 @@ func _attack() -> void:
 		if distance < 2.65 and facing.dot(to_enemy) > 0.18:
 			if node.has_method("take_damage"):
 				node.take_damage(48.0 if attack_number % 3 == 0 else 36.0, self)
+			if node.has_method("apply_impact"):
+				node.apply_impact(to_enemy, 5.5 if attack_number % 3 == 0 else 3.2)
 
 func activate_checkpoint(point: Vector3) -> void:
 	checkpoint_position = point + Vector3(0, 1.0, 0)
 
-func receive_damage(amount: float) -> void:
+func apply_impact(direction: Vector3, force: float) -> void:
+	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
+	knockback_velocity += flat * force
+
+func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO) -> void:
+	if impact.length() > 0.01:
+		apply_impact(impact, 5.0)
 	if dodge_timer > 0.0 or hurt_timer > 0.0:
 		return
 	health = maxf(0.0, health - amount)
