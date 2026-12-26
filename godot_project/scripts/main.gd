@@ -27,6 +27,7 @@ var stage_complete_label: Label
 var loot_collected_count := 0
 var city_npcs: Array[Dictionary] = []
 var nearby_city_npc: Dictionary = {}
+var interaction_hint_label: Label
 
 
 func _ready() -> void:
@@ -76,6 +77,15 @@ func _process(_delta: float) -> void:
 		relics_label.text = "الذكريات: %d / 3" % player.collected_relics.size()
 		inventory_content.text = _get_inventory_text()
 	nearby_city_npc = _find_nearest_city_npc()
+	if is_instance_valid(interaction_hint_label):
+		if not nearby_city_npc.is_empty():
+			interaction_hint_label.text = "تفاعل: %s" % nearby_city_npc["name"]
+			interaction_hint_label.visible = true
+		elif checkpoint_near:
+			interaction_hint_label.text = "اضغط تفاعل للراحة واستعادة الموارد"
+			interaction_hint_label.visible = true
+		else:
+			interaction_hint_label.visible = false
 	if not nearby_city_npc.is_empty() and Input.is_action_just_pressed("interact"):
 		_interact_with_city_npc(nearby_city_npc)
 	elif checkpoint_near and Input.is_action_just_pressed("interact"):
@@ -822,9 +832,9 @@ func _build_player() -> void:
 	camera_rig.position = Vector3(0, 1.5, 0)
 	player.add_child(camera_rig)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 3.8, 8.2)
+	camera.position = Vector3(0, 3.25, 6.9)
 	camera.rotation_degrees.x = -21
-	camera.fov = 74.0
+	camera.fov = 68.0
 	camera.near = 0.08
 	camera.far = 180.0
 	camera.current = true
@@ -887,24 +897,50 @@ func _build_ui() -> void:
 	relics_label = Label.new()
 	relics_label.text = "الذكريات: 0 / 3"
 	stack.add_child(relics_label)
+	var message_panel := PanelContainer.new()
+	message_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	message_panel.position = Vector2(-310, -104)
+	message_panel.size = Vector2(620, 62)
+	var message_style := StyleBoxFlat.new()
+	message_style.bg_color = Color(0.025, 0.025, 0.03, 0.84)
+	message_style.border_color = Color(0.66, 0.53, 0.31, 0.9)
+	message_style.set_border_width_all(2)
+	message_style.set_corner_radius_all(12)
+	message_style.content_margin_left = 16.0
+	message_style.content_margin_right = 16.0
+	message_style.content_margin_top = 8.0
+	message_style.content_margin_bottom = 8.0
+	message_panel.add_theme_stylebox_override("panel", message_style)
+	hud.add_child(message_panel)
 	message_label = Label.new()
 	message_label.text = "غابة الرماد — اعثر على حارس المقبرة"
-	message_label.position = Vector2(18, 142)
-	message_label.size = Vector2(460, 44)
 	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hud.add_child(message_label)
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	message_label.add_theme_font_size_override("font_size", 19)
+	message_label.add_theme_color_override("font_color", Color(0.94, 0.88, 0.73))
+	message_panel.add_child(message_label)
+	interaction_hint_label = Label.new()
+	interaction_hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	interaction_hint_label.position = Vector2(-210, -158)
+	interaction_hint_label.size = Vector2(420, 34)
+	interaction_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	interaction_hint_label.add_theme_font_size_override("font_size", 17)
+	interaction_hint_label.add_theme_color_override("font_color", Color(1.0, 0.79, 0.42))
+	interaction_hint_label.visible = false
+	hud.add_child(interaction_hint_label)
 	var boss_title := Label.new()
 	boss_title.name = "BossTitle"
 	boss_title.text = "حارس المقبرة"
 	boss_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	boss_title.position = Vector2(-150, 18)
+	boss_title.position = Vector2(-150, 12)
 	boss_title.size = Vector2(300, 26)
 	boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_title.visible = false
 	hud.add_child(boss_title)
 	boss_bar = ProgressBar.new()
 	boss_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	boss_bar.position = Vector2(-210, 48)
+	boss_bar.position = Vector2(-210, 42)
 	boss_bar.size = Vector2(420, 14)
 	boss_bar.max_value = 500
 	boss_bar.value = 500
