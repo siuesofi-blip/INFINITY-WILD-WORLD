@@ -24,6 +24,8 @@ var base_visual_height := 1.0
 var charge_timer := 0.0
 var charge_direction := Vector3.ZERO
 var death_tween: Tween
+var hit_tween: Tween
+var base_skin_material: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -88,6 +90,7 @@ func _build_creature() -> void:
 	skin.albedo_color = skin_color
 	skin.metallic = 0.62 if archetype == "cursed_knight" or is_boss else 0.12
 	skin.roughness = 0.9
+	base_skin_material = skin
 	visual.material_override = skin
 	add_child(visual)
 	var head := MeshInstance3D.new()
@@ -316,11 +319,23 @@ func apply_impact(direction: Vector3, force: float) -> void:
 	impact_velocity += flat * force
 	stagger_timer = maxf(stagger_timer, 0.22)
 
+func _play_hit_feedback() -> void:
+	if not is_instance_valid(visual) or defeated:
+		return
+	if is_instance_valid(hit_tween):
+		hit_tween.kill()
+	visual.scale = Vector3.ONE
+	hit_tween = create_tween()
+	hit_tween.tween_property(visual, "scale", Vector3(1.07, 0.94, 1.07), 0.055).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	hit_tween.tween_property(visual, "scale", Vector3.ONE, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func take_damage(amount: float, attacker: Node3D = null) -> void:
 	if defeated:
 		return
 	health = maxf(0.0, health - amount)
 	stagger_timer = 0.16
+	_play_hit_feedback()
 	if attacker and is_boss and phase_two:
 		stagger_timer *= 0.6
 	if health <= 0.0:
@@ -337,6 +352,9 @@ func take_damage(amount: float, attacker: Node3D = null) -> void:
 		collision_layer = 0
 		collision_mask = 0
 		remove_from_group("enemies")
+		if is_instance_valid(hit_tween):
+			hit_tween.kill()
+		hit_tween = null
 		if is_instance_valid(visual):
 			death_tween = create_tween()
 			death_tween.tween_property(visual, "scale", Vector3(0.01, 0.01, 0.01), 0.62).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
@@ -352,6 +370,10 @@ func reset_encounter() -> void:
 	recovery_timer = 0.0
 	phase_two = false
 	attack_pattern = 0
+	if is_instance_valid(visual) and is_instance_valid(base_skin_material):
+		visual.material_override = base_skin_material
+	if is_instance_valid(attack_flash):
+		attack_flash.visible = false
 	charge_timer = 0.0
 	charge_direction = Vector3.ZERO
 	defeated = false
