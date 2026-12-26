@@ -321,8 +321,8 @@ func _build_ui() -> void:
 	hud = CanvasLayer.new()
 	add_child(hud)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(22, 20)
-	panel.custom_minimum_size = Vector2(260, 118)
+	panel.position = Vector2(18, 16)
+	panel.custom_minimum_size = Vector2(245, 116)
 	hud.add_child(panel)
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
@@ -352,18 +352,22 @@ func _build_ui() -> void:
 	stack.add_child(souls_label)
 	message_label = Label.new()
 	message_label.text = "غابة الرماد — اعثر على حارس المقبرة"
-	message_label.position = Vector2(22, 128)
+	message_label.position = Vector2(18, 142)
+	message_label.size = Vector2(460, 44)
+	message_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hud.add_child(message_label)
 	var boss_title := Label.new()
 	boss_title.name = "BossTitle"
 	boss_title.text = "حارس المقبرة"
-	boss_title.position = Vector2(490, 24)
+	boss_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	boss_title.position = Vector2(-150, 18)
 	boss_title.size = Vector2(300, 26)
 	boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	boss_title.visible = false
 	hud.add_child(boss_title)
 	boss_bar = ProgressBar.new()
-	boss_bar.position = Vector2(430, 52)
+	boss_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	boss_bar.position = Vector2(-210, 48)
 	boss_bar.size = Vector2(420, 14)
 	boss_bar.max_value = 500
 	boss_bar.value = 500
@@ -371,31 +375,35 @@ func _build_ui() -> void:
 	hud.add_child(boss_bar)
 	stage_complete_label = Label.new()
 	stage_complete_label.text = "اكتملت المرحلة الأولى\nغابة الرماد ومقبرة الحارس"
-	stage_complete_label.position = Vector2(350, 260)
+	stage_complete_label.set_anchors_preset(Control.PRESET_CENTER)
+	stage_complete_label.position = Vector2(-290, -75)
 	stage_complete_label.size = Vector2(580, 150)
 	stage_complete_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stage_complete_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	stage_complete_label.add_theme_font_size_override("font_size", 34)
+	stage_complete_label.add_theme_font_size_override("font_size", 30)
 	stage_complete_label.add_theme_color_override("font_color", Color(0.92, 0.78, 0.48))
 	stage_complete_label.visible = false
 	hud.add_child(stage_complete_label)
 	var hint := Label.new()
-	hint.text = "اسحب يسار الشاشة للحركة  •  هجوم  •  ثقيل  •  صد  •  تفادي  •  جرعة  •  سحر"
-	hint.position = Vector2(22, 680)
+	hint.text = "الحركة يسار الشاشة  •  الهجوم والمهارات يميناً"
+	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	hint.position = Vector2(18, -34)
+	hint.size = Vector2(350, 24)
+	hint.add_theme_font_size_override("font_size", 14)
 	hud.add_child(hint)
 	_build_mobile_controls()
 
 func _build_mobile_controls() -> void:
-	_add_action_button("هجوم", "attack", Vector2(-112, -120), Vector2(92, 92))
-	_add_action_button("تفادي", "dodge", Vector2(-218, -78), Vector2(82, 82))
-	_add_action_button("هدف", "lock_target", Vector2(-112, -225), Vector2(72, 72))
-	_add_action_button("قفز", "jump", Vector2(-218, -180), Vector2(82, 82))
-	_add_action_button("راحة", "interact", Vector2(-320, -85), Vector2(82, 72))
-	_add_action_button("صد", "parry", Vector2(-320, -170), Vector2(68, 64))
-	_add_action_button("ثقيل", "heavy_attack", Vector2(-112, -325), Vector2(72, 64))
-	_add_action_button("جرعة", "use_potion", Vector2(-205, -325), Vector2(72, 64))
-	_add_action_button("سحر", "cast_spell", Vector2(-300, -325), Vector2(72, 64))
-	_add_action_button("ترقية", "upgrade_weapon", Vector2(-410, -85), Vector2(82, 72))
+	# Two compact rows leave the left side clear for the virtual movement area.
+	var actions := [
+		["هجوم", "attack"], ["تفادي", "dodge"], ["هدف", "lock_target"], ["قفز", "jump"], ["صد", "parry"],
+		["ثقيل", "heavy_attack"], ["جرعة", "use_potion"], ["سحر", "cast_spell"], ["راحة", "interact"], ["ترقية", "upgrade_weapon"]
+	]
+	for i in range(actions.size()):
+		var row := int(i / 5)
+		var column := i % 5
+		var offset := Vector2(-68.0 - float(4 - column) * 70.0, -58.0 - float(row) * 62.0)
+		_add_action_button(actions[i][0], actions[i][1], offset, Vector2(64, 54))
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
@@ -716,6 +724,9 @@ func _build_lore_relics() -> void:
 		"أقسم الحراس حماية العرش، ثم نسيهم العرش."
 	]
 	for i in range(relic_positions.size()):
+		var relic_id := "memory_%02d" % i
+		if player.has_collected_relic(relic_id):
+			continue
 		var relic := Area3D.new()
 		relic.name = "ForgottenMemory_%02d" % i
 		relic.position = relic_positions[i]
@@ -738,13 +749,14 @@ func _build_lore_relics() -> void:
 		relic_sphere.radius = 1.35
 		relic_collision.shape = relic_sphere
 		relic.add_child(relic_collision)
-		relic.body_entered.connect(_on_lore_relic_entered.bind(relic, relic_titles[i], relic_lore[i]))
+		relic.body_entered.connect(_on_lore_relic_entered.bind(relic, relic_id, relic_titles[i], relic_lore[i]))
 		add_child(relic)
 
-func _on_lore_relic_entered(body: Node3D, relic: Area3D, title: String, lore: String) -> void:
+func _on_lore_relic_entered(body: Node3D, relic: Area3D, relic_id: String, title: String, lore: String) -> void:
 	if body != player or not is_instance_valid(relic):
 		return
-	player.add_souls(45)
+	if not player.collect_lore_relic(relic_id, 45):
+		return
 	if message_label:
 		message_label.text = title + " — " + lore
 	relic.queue_free()

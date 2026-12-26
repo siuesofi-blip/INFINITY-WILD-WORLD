@@ -39,7 +39,9 @@ var visual_time := 0.0
 var attack_anim_timer := 0.0
 var heavy_anim_timer := 0.0
 var collected_pickups: Array[String] = []
+var collected_relics: Array[String] = []
 var weapon_level := 0
+var lock_marker: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -193,6 +195,9 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(locked_target):
 		if locked_target.is_queued_for_deletion() or not locked_target.is_in_group("enemies") or global_position.distance_to(locked_target.global_position) > 18.0:
 			locked_target = null
+			_clear_lock_marker()
+	elif is_instance_valid(lock_marker):
+		_clear_lock_marker()
 
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if touch_move.length() > 0.08:
@@ -292,9 +297,15 @@ func _update_combat_animation(delta: float, moving: bool) -> void:
 			swing = -sin((1.0 - heavy_anim_timer / 0.34) * PI) * 1.45
 		weapon_blade.rotation.x = lerpf(weapon_blade.rotation.x, -0.31 + swing, delta * 20.0)
 
+func _clear_lock_marker() -> void:
+	if is_instance_valid(lock_marker):
+		lock_marker.queue_free()
+	lock_marker = null
+
 func _toggle_lock() -> void:
 	if is_instance_valid(locked_target):
 		locked_target = null
+		_clear_lock_marker()
 		return
 	var nearest: Node3D
 	var best := 18.0
@@ -306,6 +317,23 @@ func _toggle_lock() -> void:
 			best = d
 			nearest = candidate
 	locked_target = nearest
+	if is_instance_valid(locked_target):
+		lock_marker = MeshInstance3D.new()
+		lock_marker.name = "TargetLockMarker"
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.34
+		ring.outer_radius = 0.43
+		ring.rings = 8
+		ring.ring_segments = 20
+		lock_marker.mesh = ring
+		lock_marker.position = Vector3(0, 2.35 if bool(locked_target.get("is_boss")) else 1.85, 0)
+		var marker_material := StandardMaterial3D.new()
+		marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		marker_material.albedo_color = Color(0.95, 0.72, 0.28)
+		marker_material.emission_enabled = true
+		marker_material.emission = Color(0.95, 0.42, 0.08)
+		lock_marker.material_override = marker_material
+		locked_target.add_child(lock_marker)
 
 func _attack() -> void:
 	for node in get_tree().get_nodes_in_group("enemies"):
@@ -411,6 +439,17 @@ func collect_pickup(pickup_id: String, kind: String, amount: int) -> bool:
 	_save_progress()
 	return true
 
+func has_collected_relic(relic_id: String) -> bool:
+	return collected_relics.has(relic_id)
+
+func collect_lore_relic(relic_id: String, soul_reward: int = 45) -> bool:
+	if collected_relics.has(relic_id):
+		return false
+	collected_relics.append(relic_id)
+	souls += soul_reward
+	_save_progress()
+	return true
+
 func add_souls(amount: int) -> void:
 	if amount <= 0:
 		return
@@ -464,6 +503,7 @@ func _save_progress() -> void:
 	config.set_value("progress", "potions", potions)
 	config.set_value("progress", "weapon_level", weapon_level)
 	config.set_value("progress", "collected_pickups", PackedStringArray(collected_pickups))
+	config.set_value("progress", "collected_relics", PackedStringArray(collected_relics))
 	var error := config.save("user://infinity_save.cfg")
 	if error != OK:
 		push_warning("Could not save player progress: %s" % error)
@@ -487,6 +527,10 @@ func _load_progress() -> void:
 	var saved_pickups: PackedStringArray = config.get_value("progress", "collected_pickups", PackedStringArray())
 	for pickup_id in saved_pickups:
 		collected_pickups.append(str(pickup_id))
+	collected_relics.clear()
+	var saved_relics: PackedStringArray = config.get_value("progress", "collected_relics", PackedStringArray())
+	for relic_id in saved_relics:
+		collected_relics.append(str(relic_id))
 
 func apply_impact(direction: Vector3, force: float) -> void:
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()

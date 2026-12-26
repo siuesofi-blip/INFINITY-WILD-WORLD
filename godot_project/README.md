@@ -13,7 +13,8 @@ This is the native Godot project in the godot_project folder. The older browser 
 - SOFIAN movement, stamina, dodge, melee attacks, target lock and touch movement.
 - Jumping, gravity, fall-damage calculation and knockback reactions.
 - Four enemy archetypes with different health, speed and attack reach; Gravewarden with three rotating attack patterns and a second phase.
-- Soul rewards, three hidden lore relics, three persistent collectible supplies (healing herb, ember shard and soul cache), saved pickup state and a recoverable dropped-souls orb after death.
+- Soul rewards, three hidden lore relics with persistent one-time collection, three persistent collectible supplies (healing herb, ember shard and soul cache), saved pickup state and a recoverable dropped-souls orb after death.
+- Visible target-lock marker attached to the selected enemy and compact two-row touch controls with a responsive center-aligned boss HUD.
 - Heavy attacks, timed parry with enemy stagger, three healing potions and a regenerating ember spell; keyboard and touch actions.
 - More defined procedural SOFIAN silhouette with arms, legs, shoulder armor and a sword hilt; enemy silhouettes and emissive eyes vary by archetype.
 - Procedural locomotion cycles, dodge lean and light/heavy sword swing motion for SOFIAN; idle/movement motion for enemies.
