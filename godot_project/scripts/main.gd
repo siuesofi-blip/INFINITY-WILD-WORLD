@@ -13,11 +13,17 @@ var health_bar: ProgressBar
 var stamina_bar: ProgressBar
 var souls_label: Label
 var checkpoint_near := false
+var stage_exit_near := false
+var boss_defeated := false
+var stage_completed := false
+var stage_exit_gate: Node3D
+var stage_complete_label: Label
 
 func _ready() -> void:
 	_build_environment()
 	_build_player()
 	_build_enemies()
+	_build_stage_exit()
 	_build_ui()
 
 func _process(_delta: float) -> void:
@@ -26,10 +32,19 @@ func _process(_delta: float) -> void:
 		stamina_bar.value = player.stamina
 	if is_instance_valid(boss) and boss_bar:
 		boss_bar.value = boss.health
+		var boss_visible := player.global_position.distance_to(boss.global_position) < 23.0 or boss.health < boss.max_health
+		boss_bar.visible = boss_visible
+		if boss_bar.get_parent().has_node("BossTitle"):
+			boss_bar.get_parent().get_node("BossTitle").visible = boss_visible
 	if souls_label and is_instance_valid(player):
 		souls_label.text = "الأرواح: %d   |   جرعات: %d" % [player.souls, player.potions]
 	if checkpoint_near and Input.is_action_just_pressed("interact"):
 		_rest_at_checkpoint()
+	elif stage_exit_near and Input.is_action_just_pressed("interact"):
+		if boss_defeated:
+			_complete_first_stage()
+		elif message_label:
+			message_label.text = "البوابة مختومة — اهزم حارس المقبرة أولاً"
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -199,6 +214,7 @@ func _build_enemies() -> void:
 	boss.set("is_boss", true)
 	boss.position = Vector3(0, 1, -22)
 	add_child(boss)
+	boss.defeated_event.connect(_on_enemy_defeated)
 	enemies.append(boss)
 
 func _build_ui() -> void:
@@ -233,17 +249,30 @@ func _build_ui() -> void:
 	message_label.position = Vector2(22, 128)
 	hud.add_child(message_label)
 	var boss_title := Label.new()
+	boss_title.name = "BossTitle"
 	boss_title.text = "حارس المقبرة"
 	boss_title.position = Vector2(490, 24)
 	boss_title.size = Vector2(300, 26)
 	boss_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	boss_title.visible = false
 	hud.add_child(boss_title)
 	boss_bar = ProgressBar.new()
 	boss_bar.position = Vector2(430, 52)
 	boss_bar.size = Vector2(420, 14)
 	boss_bar.max_value = 500
 	boss_bar.value = 500
+	boss_bar.visible = false
 	hud.add_child(boss_bar)
+	stage_complete_label = Label.new()
+	stage_complete_label.text = "اكتملت المرحلة الأولى\nغابة الرماد ومقبرة الحارس"
+	stage_complete_label.position = Vector2(350, 260)
+	stage_complete_label.size = Vector2(580, 150)
+	stage_complete_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stage_complete_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	stage_complete_label.add_theme_font_size_override("font_size", 34)
+	stage_complete_label.add_theme_color_override("font_color", Color(0.92, 0.78, 0.48))
+	stage_complete_label.visible = false
+	hud.add_child(stage_complete_label)
 	var hint := Label.new()
 	hint.text = "اسحب يسار الشاشة للحركة  •  هجوم  •  قفز  •  تفادي  •  تثبيت الهدف"
 	hint.position = Vector2(22, 680)
@@ -367,6 +396,99 @@ func _rest_at_checkpoint() -> void:
 			enemy.reset_encounter()
 	if message_label:
 		message_label.text = "استعدت قواك — الأعداء عادوا إلى مواقعهم"
+
+func _build_stage_exit() -> void:
+	stage_exit_gate = Node3D.new()
+	stage_exit_gate.name = "SealedAshenGate"
+	stage_exit_gate.position = Vector3(0, 0, -34.0)
+	add_child(stage_exit_gate)
+	var dark_stone := StandardMaterial3D.new()
+	dark_stone.albedo_color = Color(0.075, 0.07, 0.065)
+	dark_stone.roughness = 0.9
+	var seal := StandardMaterial3D.new()
+	seal.albedo_color = Color(0.035, 0.12, 0.16)
+	seal.emission_enabled = true
+	seal.emission = Color(0.015, 0.12, 0.18)
+	for side in [-1.0, 1.0]:
+		var pillar := MeshInstance3D.new()
+		var pillar_mesh := BoxMesh.new()
+		pillar_mesh.size = Vector3(0.75, 4.2, 0.9)
+		pillar.mesh = pillar_mesh
+		pillar.position = Vector3(side * 2.2, 2.1, 0)
+		pillar.material_override = dark_stone
+		stage_exit_gate.add_child(pillar)
+	var lintel := MeshInstance3D.new()
+	var lintel_mesh := BoxMesh.new()
+	lintel_mesh.size = Vector3(5.1, 0.7, 1.0)
+	lintel.mesh = lintel_mesh
+	lintel.position.y = 4.15
+	lintel.material_override = dark_stone
+	stage_exit_gate.add_child(lintel)
+	var seal_mesh := MeshInstance3D.new()
+	var seal_sphere := SphereMesh.new()
+	seal_sphere.radius = 1.05
+	seal_sphere.height = 2.1
+	seal_mesh.mesh = seal_sphere
+	seal_mesh.position = Vector3(0, 1.55, 0.15)
+	seal_mesh.material_override = seal
+	seal_mesh.name = "GateSeal"
+	stage_exit_gate.add_child(seal_mesh)
+	var trigger := Area3D.new()
+	trigger.name = "StageExitTrigger"
+	var trigger_shape := CollisionShape3D.new()
+	var trigger_box := BoxShape3D.new()
+	trigger_box.size = Vector3(5.5, 3.0, 2.5)
+	trigger_shape.shape = trigger_box
+	trigger.position.y = 1.5
+	trigger.add_child(trigger_shape)
+	trigger.body_entered.connect(_on_stage_exit_entered)
+	trigger.body_exited.connect(_on_stage_exit_exited)
+	stage_exit_gate.add_child(trigger)
+
+func _on_enemy_defeated(is_boss: bool) -> void:
+	if not is_boss:
+		return
+	boss_defeated = true
+	if is_instance_valid(stage_exit_gate):
+		var seal := stage_exit_gate.get_node_or_null("GateSeal") as MeshInstance3D
+		if seal and seal.material_override is StandardMaterial3D:
+			var open_mat := StandardMaterial3D.new()
+			open_mat.albedo_color = Color(0.12, 0.42, 0.48)
+			open_mat.emission_enabled = true
+			open_mat.emission = Color(0.04, 0.55, 0.72)
+			open_mat.metallic = 0.55
+			seal.material_override = open_mat
+	if message_label:
+		message_label.text = "سقط حارس المقبرة! عُد إلى البوابة واضغط زر راحة للعبور"
+
+func _on_stage_exit_entered(body: Node3D) -> void:
+	if body == player:
+		stage_exit_near = true
+		if message_label:
+			message_label.text = "اضغط E أو زر راحة لعبور بوابة المرحلة" if boss_defeated else "البوابة مختومة — اهزم حارس المقبرة أولاً"
+
+func _on_stage_exit_exited(body: Node3D) -> void:
+	if body == player:
+		stage_exit_near = false
+		if message_label and not stage_completed:
+			message_label.text = "غابة الرماد — طريق المقبرة أمامك"
+
+func _complete_first_stage() -> void:
+	if stage_completed:
+		return
+	stage_completed = true
+	var config := ConfigFile.new()
+	config.set_value("progress", "first_stage_complete", true)
+	var error := config.save("user://infinity_save.cfg")
+	if error != OK:
+		push_warning("Could not save first-stage completion: %s" % error)
+	if stage_complete_label:
+		stage_complete_label.visible = true
+	if message_label:
+		message_label.text = "انتهت غابة الرماد ومقبرة الحارس — هذه نهاية المرحلة الأولى"
+	for button in hud.get_children():
+		if button is Control and button != stage_complete_label:
+			button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func _build_stage_landmarks() -> void:
 	var stone := StandardMaterial3D.new()

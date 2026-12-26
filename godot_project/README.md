@@ -6,7 +6,9 @@ This is the native Godot project in the godot_project folder. The older browser 
 
 - Landscape 3D third-person scene for the Ash Forest and Guardian Graveyard.
 - Expanded 180×180 ash-forest ground, scattered ruins, dead trees, crypt entrance, watchtower and ritual monoliths.
-- Rest shrine interaction (keyboard E / touch button), healing, save and enemy reset.
+- Rest shrine interaction (keyboard E / touch button), full health/stamina/mana recovery, two-potion refill (up to five), save and enemy reset.
+- A sealed first-stage exit gate that opens only after defeating the Gravewarden; interact at the gate to mark the stage complete and save the milestone.
+- Gravewarden encounter now has a readable frontal sweep, a wide radial ground slam and a forward charge, with a distinct second phase.
 - SOFIAN movement, stamina, dodge, melee attacks, target lock and touch movement.
 - Jumping, gravity, fall-damage calculation and knockback reactions.
 - Four enemy archetypes with different health, speed and attack reach; Gravewarden with three rotating attack patterns and a second phase.
@@ -20,7 +22,7 @@ This is the native Godot project in the godot_project folder. The older browser 
 
 ## Honest development status
 
-This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are primitive placeholders; there are no final rigged models, animation sets, final sound design, full inventory/loot progression or Android export yet. Godot is not installed in the authoring container. A GitHub Actions headless validation workflow is included; until it completes successfully, GDScript and runtime validation remain unconfirmed.
+This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are primitive placeholders; there are no final rigged models, animation sets, final sound design, full inventory/loot progression or Android export yet. Godot is not installed in the authoring container. GitHub Actions headless validation can confirm script parsing and scene startup, but it does not replace visual gameplay testing or an Android device performance test.
 
 ## Run locally
 
@@ -32,7 +34,7 @@ This is still an early playable foundation, not a finished or visually polished 
 
 1. Verify and fix the scene in Godot, then capture genuine gameplay screenshots.
 2. Replace placeholder characters and enemies with properly rigged, licensed assets and animation state machines.
-3. Finish the Gravewarden encounter, checkpoint/rest interaction, loot and save/load.
+3. Replace procedural placeholder art with licensed rigged character/environment assets and finish loot/inventory progression.
 4. Improve mobile HUD scaling, camera lock-on and performance presets.
 5. Package and test an Android build before calling the first stage complete.
 

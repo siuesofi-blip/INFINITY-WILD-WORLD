@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+signal defeated_event(is_boss: bool)
+
 @export var is_boss := false
 @export var max_health := 120.0
 @export var move_speed := 2.6
@@ -19,6 +21,8 @@ var attack_flash: MeshInstance3D
 var impact_velocity := Vector3.ZERO
 var animation_clock := 0.0
 var base_visual_height := 1.0
+var charge_timer := 0.0
+var charge_direction := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("enemies")
@@ -121,19 +125,23 @@ func _physics_process(delta: float) -> void:
 	stagger_timer = maxf(0.0, stagger_timer - delta)
 	recovery_timer = maxf(0.0, recovery_timer - delta)
 	attack_timer = maxf(0.0, attack_timer - delta)
+	charge_timer = maxf(0.0, charge_timer - delta)
 	if is_boss and not phase_two and health <= max_health * 0.5:
 		phase_two = true
 		move_speed *= 1.35
 		attack_timer = 0.35
 		_flash_phase_change()
-	if stagger_timer > 0.0 or recovery_timer > 0.0:
+	if charge_timer > 0.0:
+		velocity.x = charge_direction.x * 11.5
+		velocity.z = charge_direction.z * 11.5
+	elif stagger_timer > 0.0 or recovery_timer > 0.0:
 		velocity.x = move_toward(velocity.x, 0.0, delta * 9.0)
 		velocity.z = move_toward(velocity.z, 0.0, delta * 9.0)
 	else:
 		var offset := player.global_position - global_position
 		offset.y = 0
 		var distance := offset.length()
-		var attack_range := 2.35 if is_boss else (2.35 if archetype == "grave_hunter" else 1.65)
+		var attack_range := (5.5 if attack_pattern % 3 == 2 else 2.35) if is_boss else (2.35 if archetype == "grave_hunter" else 1.65)
 		if windup_timer > 0.0:
 			windup_timer -= delta
 			velocity.x = 0
@@ -149,8 +157,8 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, delta * 10.0)
 			velocity.z = move_toward(velocity.z, 0.0, delta * 10.0)
 			if attack_timer <= 0.0:
-				windup_timer = 0.72 if is_boss else 0.55
-				attack_timer = (1.55 if phase_two else 2.1) if is_boss else 2.4
+				windup_timer = (0.92 if attack_pattern % 3 == 1 else (0.62 if attack_pattern % 3 == 2 else 0.72)) if is_boss else 0.55
+				attack_timer = (1.35 if phase_two else 1.85) if is_boss else 2.4
 				_show_telegraph()
 	if not is_on_floor():
 		velocity.y -= 24.0 * delta
@@ -201,13 +209,16 @@ func _perform_attack() -> void:
 	var distance := offset.length()
 	var push := offset.normalized()
 	if is_boss:
-		var attack_radius := 4.25 if attack_pattern % 3 == 1 else 3.15
-		var damage := (39.0 if phase_two else 32.0) if attack_pattern % 3 == 1 else ((34.0 if phase_two else 28.0) if attack_pattern % 3 == 2 else (28.0 if phase_two else 23.0))
-		if distance <= attack_radius and player.has_method("receive_damage"):
-			player.receive_damage(damage, push * (8.5 if attack_pattern % 3 == 1 else 6.0), self)
-		if attack_pattern % 3 == 2:
-			velocity.x = push.x * 8.0
-			velocity.z = push.z * 8.0
+		var pattern := attack_pattern % 3
+		var attack_radius := 3.35 if pattern == 0 else (4.8 if pattern == 1 else 2.9)
+		var damage := (31.0 if phase_two else 25.0) if pattern == 0 else ((39.0 if phase_two else 33.0) if pattern == 1 else (43.0 if phase_two else 36.0))
+		var in_sweep_arc := pattern != 0 or (-global_transform.basis.z).dot(push) > 0.12
+		if distance <= attack_radius and in_sweep_arc and player.has_method("receive_damage"):
+			var force := 9.0 if pattern == 1 else (8.0 if pattern == 2 else 6.5)
+			player.receive_damage(damage, push * force, self)
+		if pattern == 2:
+			charge_direction = push
+			charge_timer = 0.42
 		attack_pattern += 1
 	else:
 		var attack_radius := 2.65 if archetype == "grave_hunter" else 2.0
@@ -246,6 +257,7 @@ func take_damage(amount: float, attacker: Node3D = null) -> void:
 		defeated = true
 		if is_instance_valid(attacker) and attacker.has_method("add_souls"):
 			attacker.add_souls(250 if is_boss else (65 if archetype == "cursed_knight" else 30))
+		emit_signal("defeated_event", is_boss)
 		if is_boss:
 			var reward := Label3D.new()
 			reward.text = "حارس المقبرة سقط — الطريق انفتح"
@@ -264,6 +276,8 @@ func reset_encounter() -> void:
 	recovery_timer = 0.0
 	phase_two = false
 	attack_pattern = 0
+	charge_timer = 0.0
+	charge_direction = Vector3.ZERO
 	defeated = false
 	global_position = spawn_position
 	velocity = Vector3.ZERO

@@ -359,6 +359,8 @@ func activate_checkpoint(point: Vector3) -> void:
 	checkpoint_position = point + Vector3(0, 1.0, 0)
 	health = max_health
 	stamina = max_stamina
+	mana = 100.0
+	potions = mini(5, potions + 2)
 	stamina_regen_delay = 0.0
 	hurt_timer = 0.0
 	_save_progress()
