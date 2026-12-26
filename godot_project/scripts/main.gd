@@ -1027,7 +1027,7 @@ func _build_mobile_controls() -> void:
 
 	# Context / inventory controls are kept high on the right, away from combat.
 	_add_action_button("حقيبة", "toggle_inventory", Vector2(-76, 18), Vector2(62, 48), "utility", true)
-	_add_action_button("راحة", "interact", Vector2(-144, 18), Vector2(62, 48), "utility", true)
+	_add_action_button("تفاعل", "interact", Vector2(-144, 18), Vector2(62, 48), "utility", true)
 	_add_action_button("سيف", "upgrade_weapon", Vector2(-212, 18), Vector2(62, 48), "utility", true)
 	_add_action_button("درع", "upgrade_armor", Vector2(-280, 18), Vector2(62, 48), "utility", true)
 
