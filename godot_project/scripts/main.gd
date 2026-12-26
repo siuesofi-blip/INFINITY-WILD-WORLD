@@ -298,12 +298,16 @@ func _build_ashen_city() -> void:
 	fountain.add_child(fountain_collision)
 	city.add_child(fountain)
 
-	# Twelve individually placed houses and guild buildings around the market.
-	for i in range(12):
-		var angle := TAU * float(i) / 12.0
-		var radius := 25.0 if i % 2 == 0 else 28.0
+	# Dense gothic blocks around the market; leave the northern axis open for the cathedral.
+	for i in range(16):
+		var angle := TAU * float(i) / 16.0
+		var radius := 28.0 if i % 2 == 0 else 31.0
 		var location := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		if location.z < -10.0 and abs(location.x) < 17.0:
+			continue
 		_create_ashen_house(city, location, atan2(-location.x, -location.z), i, plaster, roof_mat, timber, gold, window_glow, dark_stone)
+	_build_ashen_cathedral(city, dark_stone, wall_stone, roof_mat, gold, window_glow, ember)
+	_build_ashen_keep(city, dark_stone, roof_mat, gold, window_glow)
 
 	# Defensive curtain wall with gate opening, buttresses, and two watch towers.
 	for i in range(24):
@@ -440,73 +444,218 @@ func _build_ashen_city() -> void:
 
 func _create_ashen_house(parent: Node3D, location: Vector3, facing: float, index: int, plaster: Material, roof_mat: Material, timber: Material, gold: Material, window_glow: Material, dark_stone: Material) -> void:
 	var house := Node3D.new()
-	house.name = "AshenHouse_%02d" % index
+	house.name = "GothicStoneHouse_%02d" % index
 	house.position = location
 	house.rotation.y = facing
-	var width := 7.0 + float(index % 3) * 0.8
-	var depth := 7.0 + float(index % 2) * 1.0
-	var height := 5.0 + float(index % 3) * 0.55
-	# Four solid walls leave a real doorway instead of blocking the entrance.
-	_city_wall(house, Vector3(-width * 0.5, height * 0.5, 0), Vector3(0.45, height, depth), plaster, "WestWall")
-	_city_wall(house, Vector3(width * 0.5, height * 0.5, 0), Vector3(0.45, height, depth), plaster, "EastWall")
-	_city_wall(house, Vector3(0, height * 0.5, depth * 0.5), Vector3(width, height, 0.45), plaster, "RearWall")
-	_city_wall(house, Vector3(-width * 0.29, height * 0.5, -depth * 0.5), Vector3(width * 0.42, height, 0.45), plaster, "FrontLeftWall")
-	_city_wall(house, Vector3(width * 0.29, height * 0.5, -depth * 0.5), Vector3(width * 0.42, height, 0.45), plaster, "FrontRightWall")
-	var lintel := BoxMesh.new()
-	lintel.size = Vector3(width * 0.2, 0.35, 0.5)
-	_city_mesh(house, lintel, Vector3(0, 2.35, -depth * 0.5), timber, "DoorLintel")
-	var door := BoxMesh.new()
-	door.size = Vector3(1.35, 2.25, 0.16)
-	_city_mesh(house, door, Vector3(0, 1.12, -depth * 0.5 - 0.08), dark_stone, "HeavyDoor")
+	var width := 8.0 + float(index % 3) * 1.4
+	var depth := 8.0 + float(index % 2) * 1.6
+	var floors := 2 + (index % 3)
+	var height := 4.2 * float(floors)
+	var stone := dark_stone if index % 3 != 0 else plaster
+	# Heavy ashlar lower storey and projecting upper storeys.
+	_city_wall(house, Vector3(0, height * 0.5, 0), Vector3(width, height, depth), stone, "AshlarBuildingMass")
+	for floor_index in range(1, floors):
+		var cornice := BoxMesh.new()
+		cornice.size = Vector3(width + 0.8, 0.28, depth + 0.8)
+		_city_mesh(house, cornice, Vector3(0, float(floor_index) * 4.2, 0), gold if floor_index == floors - 1 else dark_stone, "ProjectingStoneCornice")
+	# Four massive corner piers, stepped buttresses and carved caps.
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var pier := BoxMesh.new()
+			pier.size = Vector3(0.72, height + 0.9, 0.82)
+			_city_mesh(house, pier, Vector3(sx * (width * 0.5 - 0.2), height * 0.5, sz * (depth * 0.5 - 0.2)), dark_stone, "CornerStonePier")
+			for level in range(floors):
+				var rib := BoxMesh.new()
+				rib.size = Vector3(1.05, 0.38, 1.05)
+				_city_mesh(house, rib, Vector3(sx * (width * 0.5 - 0.2), float(level) * 4.2 + 0.65, sz * (depth * 0.5 - 0.2)), gold, "ButtressBand")
+	# Tall narrow lancet windows on every visible floor.
+	for floor_index in range(floors):
+		for side in [-1.0, 1.0]:
+			var window := BoxMesh.new()
+			window.size = Vector3(0.92, 2.15, 0.13)
+			_city_mesh(house, window, Vector3(side * width * 0.24, float(floor_index) * 4.2 + 2.55, -depth * 0.5 - 0.09), window_glow, "LancetWindow")
+			var jamb := BoxMesh.new()
+			jamb.size = Vector3(1.2, 2.42, 0.22)
+			var frame := _city_mesh(house, jamb, Vector3(side * width * 0.24, float(floor_index) * 4.2 + 2.55, -depth * 0.5 - 0.16), gold, "LancetStoneFrame")
+			frame.scale.z = 0.35
+			var mullion := BoxMesh.new()
+			mullion.size = Vector3(0.07, 2.0, 0.12)
+			_city_mesh(house, mullion, Vector3(side * width * 0.24, float(floor_index) * 4.2 + 2.55, -depth * 0.5 - 0.25), dark_stone, "WindowMullion")
+	# Steep slate roof, raised ridge, dormers and a narrow spire.
 	var roof_left := BoxMesh.new()
-	roof_left.size = Vector3(width * 0.62, 0.38, depth + 1.2)
-	var left := _city_mesh(house, roof_left, Vector3(-width * 0.25, height + 0.85, 0), roof_mat, "RoofSlopeLeft")
-	left.rotation.z = -0.48
+	roof_left.size = Vector3(width * 0.72, 0.55, depth + 1.5)
+	var left := _city_mesh(house, roof_left, Vector3(-width * 0.22, height + 1.1, 0), roof_mat, "SteepSlateRoofLeft")
+	left.rotation.z = -0.62
 	var roof_right := BoxMesh.new()
-	roof_right.size = Vector3(width * 0.62, 0.38, depth + 1.2)
-	var right := _city_mesh(house, roof_right, Vector3(width * 0.25, height + 0.85, 0), roof_mat, "RoofSlopeRight")
-	right.rotation.z = 0.48
-	var ridge := BoxMesh.new()
-	ridge.size = Vector3(0.35, 0.35, depth + 1.35)
-	_city_mesh(house, ridge, Vector3(0, height + 1.28, 0), timber, "RoofRidge")
+	roof_right.size = Vector3(width * 0.72, 0.55, depth + 1.5)
+	var right := _city_mesh(house, roof_right, Vector3(width * 0.22, height + 1.1, 0), roof_mat, "SteepSlateRoofRight")
+	right.rotation.z = 0.62
+	var ridge := CylinderMesh.new()
+	ridge.top_radius = 0.22
+	ridge.bottom_radius = 0.22
+	ridge.height = depth + 1.8
+	var ridge_mesh := _city_mesh(house, ridge, Vector3(0, height + 2.0, 0), gold, "RoofRidge")
+	ridge_mesh.rotation.x = PI * 0.5
+	var spire := CylinderMesh.new()
+	spire.top_radius = 0.0
+	spire.bottom_radius = 0.58
+	spire.height = 3.8
+	_city_mesh(house, spire, Vector3(width * 0.28, height + 3.2, depth * 0.18), roof_mat, "RoofSpire")
+	# Timber door and a deep stone entrance surround.
+	var door := BoxMesh.new()
+	door.size = Vector3(1.55, 2.75, 0.2)
+	_city_mesh(house, door, Vector3(0, 1.38, -depth * 0.5 - 0.13), timber, "OakEntryDoor")
 	for side in [-1.0, 1.0]:
-		var window := BoxMesh.new()
-		window.size = Vector3(0.82, 1.05, 0.12)
-		_city_mesh(house, window, Vector3(side * width * 0.31, 2.55, -depth * 0.5 - 0.27), window_glow, "WarmWindow")
-		var frame := BoxMesh.new()
-		frame.size = Vector3(1.08, 1.28, 0.18)
-		var frame_instance := _city_mesh(house, frame, Vector3(side * width * 0.31, 2.55, -depth * 0.5 - 0.34), gold, "WindowFrame")
-		frame_instance.scale = Vector3(1.0, 1.0, 0.45)
-		var beam := BoxMesh.new()
-		beam.size = Vector3(0.18, height + 0.2, 0.22)
-		_city_mesh(house, beam, Vector3(side * width * 0.5, height * 0.5, -depth * 0.5 - 0.28), timber, "FrontTimber")
+		var portal_pier := BoxMesh.new()
+		portal_pier.size = Vector3(0.32, 3.25, 0.48)
+		_city_mesh(house, portal_pier, Vector3(side * 0.95, 1.62, -depth * 0.5 - 0.18), gold, "PortalJamb")
+	var portal_lintel := BoxMesh.new()
+	portal_lintel.size = Vector3(2.2, 0.36, 0.52)
+	_city_mesh(house, portal_lintel, Vector3(0, 3.18, -depth * 0.5 - 0.18), gold, "PortalCrown")
+	# Exterior hanging sign, iron lantern and a warm light well.
 	var sign := BoxMesh.new()
-	sign.size = Vector3(1.8, 0.55, 0.14)
-	_city_mesh(house, sign, Vector3(0, 3.65, -depth * 0.5 - 0.42), gold, "GuildSign")
-	var chimney := BoxMesh.new()
-	chimney.size = Vector3(0.8, 1.5, 0.8)
-	_city_mesh(house, chimney, Vector3(width * 0.27, height + 1.25, depth * 0.18), dark_stone, "Chimney")
-	# Visible, furnished interiors through the open front doorway.
-	var floor_mesh := BoxMesh.new()
-	floor_mesh.size = Vector3(width - 0.8, 0.16, depth - 0.8)
-	_city_mesh(house, floor_mesh, Vector3(0, 0.12, 0), dark_stone, "InteriorFloor")
-	var table_mesh := BoxMesh.new()
-	table_mesh.size = Vector3(1.8, 0.16, 1.1)
-	_city_mesh(house, table_mesh, Vector3(0.0, 1.05, 0.2), timber, "InteriorTable")
-	for side in [-1.0, 1.0]:
-		var leg_mesh := BoxMesh.new()
-		leg_mesh.size = Vector3(0.14, 0.9, 0.14)
-		_city_mesh(house, leg_mesh, Vector3(side * 0.72, 0.56, 0.2), timber, "TableLeg")
-	var shelf_mesh := BoxMesh.new()
-	shelf_mesh.size = Vector3(1.65, 1.8, 0.38)
-	_city_mesh(house, shelf_mesh, Vector3(-width * 0.28, 1.05, depth * 0.2), timber, "InteriorShelf")
-	var interior_light := OmniLight3D.new()
-	interior_light.light_color = Color(1.0, 0.42, 0.16)
-	interior_light.light_energy = 0.35
-	interior_light.omni_range = 5.5
-	interior_light.position = Vector3(0, 3.4, 0)
-	house.add_child(interior_light)
+	sign.size = Vector3(1.65, 0.8, 0.14)
+	_city_mesh(house, sign, Vector3(2.0, 3.1, -depth * 0.5 - 0.3), timber, "GuildSign")
+	var lantern := OmniLight3D.new()
+	lantern.light_color = Color(1.0, 0.36, 0.14)
+	lantern.light_energy = 0.42
+	lantern.omni_range = 6.0
+	lantern.position = Vector3(0, 3.0, -depth * 0.5 - 1.0)
+	house.add_child(lantern)
 	parent.add_child(house)
+
+
+func _build_ashen_cathedral(parent: Node3D, stone: Material, trim: Material, roof: Material, metal: Material, glass: Material, fire: Material) -> void:
+	var cathedral := Node3D.new()
+	cathedral.name = "TheAshenCathedral"
+	cathedral.position = Vector3(0, 0, -19.0)
+	# Broad raised plinth and cruciform nave.
+	var plinth := BoxMesh.new()
+	plinth.size = Vector3(24.0, 0.9, 30.0)
+	_city_mesh(cathedral, plinth, Vector3(0, 0.45, 0), stone, "CathedralFoundation")
+	_city_wall(cathedral, Vector3(0, 7.2, 0), Vector3(15.0, 13.0, 25.0), stone, "CathedralNave")
+	_city_wall(cathedral, Vector3(0, 7.0, -1.0), Vector3(23.0, 11.0, 8.0), stone, "CathedralTransept")
+	# Tall side aisles and flying buttresses make the silhouette unmistakably gothic.
+	for side in [-1.0, 1.0]:
+		for bay in range(5):
+			var z := -10.0 + float(bay) * 5.0
+			var buttress := BoxMesh.new()
+			buttress.size = Vector3(1.5, 10.0, 1.8)
+			_city_mesh(cathedral, buttress, Vector3(side * 8.0, 5.0, z), trim, "CathedralButtress")
+			var cap := BoxMesh.new()
+			cap.size = Vector3(2.0, 0.7, 2.2)
+			_city_mesh(cathedral, cap, Vector3(side * 8.0, 10.1, z), metal, "ButtressCrown")
+			var lancet := BoxMesh.new()
+			lancet.size = Vector3(0.16, 4.2, 0.75)
+			_city_mesh(cathedral, lancet, Vector3(side * 7.58, 8.0, z), glass, "StainedGlassLancet")
+	# Steep roof planes and ribbed ridge.
+	var roof_a := BoxMesh.new()
+	roof_a.size = Vector3(9.0, 0.75, 27.0)
+	var roof_a_mesh := _city_mesh(cathedral, roof_a, Vector3(-3.7, 14.1, 0), roof, "NaveSlateRoofLeft")
+	roof_a_mesh.rotation.z = -0.55
+	var roof_b := BoxMesh.new()
+	roof_b.size = Vector3(9.0, 0.75, 27.0)
+	var roof_b_mesh := _city_mesh(cathedral, roof_b, Vector3(3.7, 14.1, 0), roof, "NaveSlateRoofRight")
+	roof_b_mesh.rotation.z = 0.55
+	var ridge := BoxMesh.new()
+	ridge.size = Vector3(0.55, 0.55, 27.0)
+	_city_mesh(cathedral, ridge, Vector3(0, 16.4, 0), metal, "NaveRidge")
+	# West facade, rose window, portal and twin bell towers.
+	var facade := BoxMesh.new()
+	facade.size = Vector3(17.0, 15.0, 1.8)
+	_city_mesh(cathedral, facade, Vector3(0, 7.5, 13.0), stone, "WestFacade")
+	var rose := TorusMesh.new()
+	rose.inner_radius = 1.45
+	rose.outer_radius = 1.85
+	rose.rings = 12
+	rose.ring_segments = 24
+	var rose_mesh := _city_mesh(cathedral, rose, Vector3(0, 11.0, 13.98), metal, "RoseWindowFrame")
+	rose_mesh.rotation.x = PI * 0.5
+	var rose_glass := CylinderMesh.new()
+	rose_glass.top_radius = 1.45
+	rose_glass.bottom_radius = 1.45
+	rose_glass.height = 0.12
+	var glass_mesh := _city_mesh(cathedral, rose_glass, Vector3(0, 11.0, 13.8), glass, "RoseStainedGlass")
+	glass_mesh.rotation.x = PI * 0.5
+	for side in [-1.0, 1.0]:
+		var tower := Node3D.new()
+		tower.position = Vector3(side * 9.0, 0, 13.0)
+		var shaft := CylinderMesh.new()
+		shaft.top_radius = 2.1
+		shaft.bottom_radius = 2.8
+		shaft.height = 17.0
+		_city_mesh(tower, shaft, Vector3(0, 8.5, 0), stone, "BellTowerShaft")
+		var belfry := CylinderMesh.new()
+		belfry.top_radius = 2.5
+		belfry.bottom_radius = 2.5
+		belfry.height = 2.4
+		_city_mesh(tower, belfry, Vector3(0, 18.2, 0), trim, "BelfryCrown")
+		var spire := CylinderMesh.new()
+		spire.top_radius = 0.0
+		spire.bottom_radius = 2.7
+		spire.height = 9.5
+		_city_mesh(tower, spire, Vector3(0, 24.0, 0), roof, "BellTowerSpire")
+		var finial := SphereMesh.new()
+		finial.radius = 0.42
+		finial.height = 0.84
+		_city_mesh(tower, finial, Vector3(0, 29.0, 0), fire, "SpireFinial")
+		cathedral.add_child(tower)
+	# Entry stairs, flanking statues and brazier light.
+	for step in range(7):
+		var stair := BoxMesh.new()
+		stair.size = Vector3(8.0 + float(step) * 1.3, 0.28, 0.8)
+		_city_mesh(cathedral, stair, Vector3(0, 0.18 + float(step) * 0.28, 15.0 + float(step) * 0.75), trim, "CathedralEntryStep")
+	for side in [-1.0, 1.0]:
+		var statue := CapsuleMesh.new()
+		statue.radius = 0.55
+		statue.height = 3.4
+		_city_mesh(cathedral, statue, Vector3(side * 5.8, 2.2, 15.0), metal, "CathedralSentinel")
+	var altar_glow := OmniLight3D.new()
+	altar_glow.light_color = Color(0.35, 0.46, 0.78)
+	altar_glow.light_energy = 1.1
+	altar_glow.omni_range = 22.0
+	altar_glow.position = Vector3(0, 10.0, 10.0)
+	cathedral.add_child(altar_glow)
+	parent.add_child(cathedral)
+
+
+func _build_ashen_keep(parent: Node3D, stone: Material, roof: Material, trim: Material, glass: Material) -> void:
+	var keep := Node3D.new()
+	keep.name = "TheAshenKeep"
+	keep.position = Vector3(20.0, 0, 9.0)
+	var base := BoxMesh.new()
+	base.size = Vector3(18.0, 2.0, 16.0)
+	_city_mesh(keep, base, Vector3(0, 1.0, 0), trim, "KeepTerrace")
+	_city_wall(keep, Vector3(0, 8.0, 0), Vector3(14.0, 12.0, 12.0), stone, "KeepGreatHall")
+	for side in [-1.0, 1.0]:
+		for depth in [-1.0, 1.0]:
+			var tower := CylinderMesh.new()
+			tower.top_radius = 2.0
+			tower.bottom_radius = 2.6
+			tower.height = 19.0
+			_city_mesh(keep, tower, Vector3(side * 6.0, 9.5, depth * 5.0), stone, "KeepCornerTower")
+			var crown := CylinderMesh.new()
+			crown.top_radius = 0.0
+			crown.bottom_radius = 2.8
+			crown.height = 6.5
+			_city_mesh(keep, crown, Vector3(side * 6.0, 22.0, depth * 5.0), roof, "KeepTowerRoof")
+			var finial := SphereMesh.new()
+			finial.radius = 0.3
+			finial.height = 0.6
+			_city_mesh(keep, finial, Vector3(side * 6.0, 25.3, depth * 5.0), trim, "KeepFinial")
+	# Crown wall and a single monumental gate.
+	for x in range(-6, 7, 2):
+		var merlon := BoxMesh.new()
+		merlon.size = Vector3(0.8, 1.2, 0.9)
+		_city_mesh(keep, merlon, Vector3(float(x), 14.6, -6.0), trim, "KeepCrenellation")
+	var gate := BoxMesh.new()
+	gate.size = Vector3(3.0, 5.2, 0.35)
+	_city_mesh(keep, gate, Vector3(0, 3.0, -6.2), roof, "KeepIronboundGate")
+	for side in [-1.0, 1.0]:
+		var slit := BoxMesh.new()
+		slit.size = Vector3(0.18, 3.0, 0.08)
+		_city_mesh(keep, slit, Vector3(side * 4.5, 9.0, -6.12), glass, "KeepArrowSlit")
+	parent.add_child(keep)
 
 
 func _create_city_resident(parent: Node3D, resident_name: String, role: String, at: Vector3, cloth_color: Color, dialogue: String, metal_material: Material, glow_material: Material) -> void:
