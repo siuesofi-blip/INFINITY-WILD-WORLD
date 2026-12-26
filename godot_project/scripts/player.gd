@@ -297,8 +297,11 @@ func _physics_process(delta: float) -> void:
 		stamina -= 28.0
 		stamina_regen_delay = 0.85
 		dodge_timer = 0.32
-		velocity.x = -global_transform.basis.z.x * dodge_speed
-		velocity.z = -global_transform.basis.z.z * dodge_speed
+		var dodge_direction := direction if direction.length() > 0.1 else -global_transform.basis.z
+		dodge_direction.y = 0.0
+		dodge_direction = dodge_direction.normalized()
+		velocity.x = dodge_direction.x * dodge_speed
+		velocity.z = dodge_direction.z * dodge_speed
 	if Input.is_action_just_pressed("jump") and is_on_floor() and stamina >= 8.0:
 		stamina -= 8.0
 		stamina_regen_delay = 0.65
