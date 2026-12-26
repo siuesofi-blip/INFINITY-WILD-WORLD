@@ -192,6 +192,13 @@ func _attack() -> void:
 				node.take_damage(48.0 if attack_number % 3 == 0 else 36.0, self)
 			if node.has_method("apply_impact"):
 				node.apply_impact(to_enemy, 5.5 if attack_number % 3 == 0 else 3.2)
+	for prop in get_tree().get_nodes_in_group("physics_props"):
+		if not is_instance_valid(prop) or not prop is RigidBody3D:
+			continue
+		var prop_offset: Vector3 = prop.global_position - global_position
+		var prop_distance := prop_offset.length()
+		if prop_distance < 2.8 and (-global_transform.basis.z).dot(prop_offset.normalized()) > 0.0:
+			prop.apply_central_impulse(prop_offset.normalized() * (7.0 if attack_number % 3 == 0 else 4.5) + Vector3.UP * 2.0)
 
 func activate_checkpoint(point: Vector3) -> void:
 	checkpoint_position = point + Vector3(0, 1.0, 0)
