@@ -85,6 +85,7 @@ func _build_physics_props() -> void:
 	for i in range(12):
 		var prop := RigidBody3D.new()
 		prop.name = "PhysicsDebris_%02d" % i
+		prop.add_to_group("physics_props")
 		prop.mass = 1.2 if i % 3 == 0 else 2.8
 		prop.linear_damp = 1.4
 		prop.angular_damp = 2.0
@@ -228,7 +229,7 @@ func _build_ui() -> void:
 	boss_bar.value = 500
 	hud.add_child(boss_bar)
 	var hint := Label.new()
-	hint.text = "اسحب يسار الشاشة للحركة  •  هجوم  •  تفادي  •  تثبيت الهدف"
+	hint.text = "اسحب يسار الشاشة للحركة  •  هجوم  •  قفز  •  تفادي  •  تثبيت الهدف"
 	hint.position = Vector2(22, 680)
 	hud.add_child(hint)
 	_build_mobile_controls()
@@ -237,6 +238,7 @@ func _build_mobile_controls() -> void:
 	_add_action_button("هجوم", "attack", Vector2(-112, -120), Vector2(92, 92))
 	_add_action_button("تفادي", "dodge", Vector2(-218, -78), Vector2(82, 82))
 	_add_action_button("هدف", "lock_target", Vector2(-112, -225), Vector2(72, 72))
+	_add_action_button("قفز", "jump", Vector2(-218, -180), Vector2(82, 82))
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
