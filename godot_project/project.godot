@@ -30,3 +30,7 @@ dodge={"deadzone":0.2,"events":[{"type":"InputEventKey","keycode":32}]}
 jump={"deadzone":0.2,"events":[{"type":"InputEventKey","keycode":74}]}
 lock_target={"deadzone":0.2,"events":[{"type":"InputEventKey","keycode":9}]}
 interact={"deadzone":0.2,"events":[{"type":"InputEventKey","keycode":69}]}
+parry={"deadzone":0.2,"events":[{"type":"InputEventKey","keycode":81}]}
+heavy_attack={"deadzone":0.2,"events":[{"type":"InputEventMouseButton","button_index":2}]}
+use_potion={"deadzone":0.2,"events":[{"type":"InputEventKey","keycode":72}]}
+cast_spell={"deadzone":0.2,"events":[{"type":"InputEventKey","keycode":82}]}

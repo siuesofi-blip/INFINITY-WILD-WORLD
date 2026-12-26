@@ -188,7 +188,7 @@ func _perform_attack() -> void:
 		var attack_radius := 4.25 if attack_pattern % 3 == 1 else 3.15
 		var damage := (39.0 if phase_two else 32.0) if attack_pattern % 3 == 1 else ((34.0 if phase_two else 28.0) if attack_pattern % 3 == 2 else (28.0 if phase_two else 23.0))
 		if distance <= attack_radius and player.has_method("receive_damage"):
-			player.receive_damage(damage, push * (8.5 if attack_pattern % 3 == 1 else 6.0))
+			player.receive_damage(damage, push * (8.5 if attack_pattern % 3 == 1 else 6.0), self)
 		if attack_pattern % 3 == 2:
 			velocity.x = push.x * 8.0
 			velocity.z = push.z * 8.0
@@ -197,7 +197,7 @@ func _perform_attack() -> void:
 		var attack_radius := 2.65 if archetype == "grave_hunter" else 2.0
 		var damage := 16.0 if archetype == "cursed_knight" else (14.0 if archetype == "corpse_eater" else 11.0)
 		if distance <= attack_radius and player.has_method("receive_damage"):
-			player.receive_damage(damage, push * 4.5)
+			player.receive_damage(damage, push * 4.5, self)
 	recovery_timer = 0.78 if is_boss else 0.48
 
 func _flash_phase_change() -> void:
@@ -207,6 +207,12 @@ func _flash_phase_change() -> void:
 		mat.emission_enabled = true
 		mat.emission = Color(0.55, 0.025, 0.005)
 		visual.material_override = mat
+
+func apply_parry_stagger() -> void:
+	stagger_timer = maxf(stagger_timer, 1.15)
+	windup_timer = 0.0
+	if is_instance_valid(attack_flash):
+		attack_flash.visible = false
 
 func apply_impact(direction: Vector3, force: float) -> void:
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()

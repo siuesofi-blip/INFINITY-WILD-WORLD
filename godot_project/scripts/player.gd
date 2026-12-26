@@ -10,6 +10,11 @@ var stamina_regen_delay := 0.0
 var souls := 0
 var lost_souls := 0
 var lost_soul_drop: Area3D
+var parry_timer := 0.0
+var heavy_cooldown := 0.0
+var potions := 3
+var mana := 100.0
+var spell_cooldown := 0.0
 var attack_cooldown := 0.0
 var dodge_timer := 0.0
 var hurt_timer := 0.0
@@ -152,6 +157,10 @@ func _physics_process(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	dodge_timer = maxf(0.0, dodge_timer - delta)
 	hurt_timer = maxf(0.0, hurt_timer - delta)
+	parry_timer = maxf(0.0, parry_timer - delta)
+	heavy_cooldown = maxf(0.0, heavy_cooldown - delta)
+	spell_cooldown = maxf(0.0, spell_cooldown - delta)
+	mana = minf(100.0, mana + delta * 4.0)
 	stamina_regen_delay = maxf(0.0, stamina_regen_delay - delta)
 	if stamina_regen_delay <= 0.0:
 		stamina = minf(max_stamina, stamina + delta * 17.0)
@@ -208,12 +217,30 @@ func _physics_process(delta: float) -> void:
 		stamina -= 8.0
 		stamina_regen_delay = 0.65
 		velocity.y = 7.2
+	if Input.is_action_just_pressed("parry") and stamina >= 20.0:
+		stamina -= 20.0
+		stamina_regen_delay = 0.9
+		parry_timer = 0.24
 	if Input.is_action_just_pressed("attack") and attack_cooldown <= 0.0 and stamina >= 16.0:
 		stamina -= 16.0
 		stamina_regen_delay = 0.75
 		attack_cooldown = 0.62
 		attack_number += 1
 		_attack()
+	if Input.is_action_just_pressed("heavy_attack") and heavy_cooldown <= 0.0 and stamina >= 32.0:
+		stamina -= 32.0
+		stamina_regen_delay = 1.0
+		heavy_cooldown = 0.95
+		attack_number += 1
+		_heavy_attack()
+	if Input.is_action_just_pressed("use_potion") and potions > 0 and health < max_health:
+		potions -= 1
+		health = minf(max_health, health + 45.0)
+		_save_progress()
+	if Input.is_action_just_pressed("cast_spell") and mana >= 30.0 and spell_cooldown <= 0.0:
+		mana -= 30.0
+		spell_cooldown = 2.2
+		_cast_spell()
 	move_and_slide()
 	if visual:
 		visual.position.y = sin(Time.get_ticks_msec() * 0.006) * (0.025 if direction.length() > 0.1 else 0.008)
@@ -253,6 +280,35 @@ func _attack() -> void:
 		var prop_distance := prop_offset.length()
 		if prop_distance < 2.8 and (-global_transform.basis.z).dot(prop_offset.normalized()) > 0.0:
 			prop.apply_central_impulse(prop_offset.normalized() * (7.0 if attack_number % 3 == 0 else 4.5) + Vector3.UP * 2.0)
+
+func _heavy_attack() -> void:
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		var offset: Vector3 = node.global_position - global_position
+		var distance := offset.length()
+		var direction := offset.normalized()
+		if distance < 3.25 and (-global_transform.basis.z).dot(direction) > -0.05:
+			if node.has_method("take_damage"):
+				node.take_damage(88.0, self)
+			if node.has_method("apply_impact"):
+				node.apply_impact(direction, 10.0)
+	for prop in get_tree().get_nodes_in_group("physics_props"):
+		if is_instance_valid(prop) and prop is RigidBody3D:
+			var offset: Vector3 = prop.global_position - global_position
+			if offset.length() < 3.2:
+				prop.apply_central_impulse(offset.normalized() * 10.0 + Vector3.UP * 3.0)
+
+func _cast_spell() -> void:
+	for node in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		var offset: Vector3 = node.global_position - global_position
+		if offset.length() <= 7.0:
+			if node.has_method("take_damage"):
+				node.take_damage(38.0, self)
+			if node.has_method("apply_impact"):
+				node.apply_impact(offset.normalized(), 3.0)
 
 func activate_checkpoint(point: Vector3) -> void:
 	checkpoint_position = point + Vector3(0, 1.0, 0)
@@ -312,6 +368,7 @@ func _save_progress() -> void:
 	config.set_value("progress", "health", health)
 	config.set_value("progress", "souls", souls)
 	config.set_value("progress", "lost_souls", lost_souls)
+	config.set_value("progress", "potions", potions)
 	var error := config.save("user://infinity_save.cfg")
 	if error != OK:
 		push_warning("Could not save player progress: %s" % error)
@@ -329,13 +386,20 @@ func _load_progress() -> void:
 	stamina = max_stamina
 	souls = int(config.get_value("progress", "souls", 0))
 	lost_souls = int(config.get_value("progress", "lost_souls", 0))
+	potions = int(config.get_value("progress", "potions", 3))
 
 func apply_impact(direction: Vector3, force: float) -> void:
 	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
 	knockback_velocity += flat * force
 
-func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO) -> void:
+func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO, attacker: Node3D = null) -> void:
 	if dodge_timer > 0.0 or hurt_timer > 0.0:
+		return
+	if parry_timer > 0.0 and is_instance_valid(attacker):
+		if attacker.has_method("apply_parry_stagger"):
+			attacker.apply_parry_stagger()
+		stamina = minf(max_stamina, stamina + 14.0)
+		parry_timer = 0.0
 		return
 	if impact.length() > 0.01:
 		apply_impact(impact, 5.0)

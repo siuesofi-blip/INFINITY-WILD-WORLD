@@ -27,7 +27,7 @@ func _process(_delta: float) -> void:
 	if is_instance_valid(boss) and boss_bar:
 		boss_bar.value = boss.health
 	if souls_label and is_instance_valid(player):
-		souls_label.text = "الأرواح: %d" % player.souls
+		souls_label.text = "الأرواح: %d   |   جرعات: %d" % [player.souls, player.potions]
 	if checkpoint_near and Input.is_action_just_pressed("interact"):
 		_rest_at_checkpoint()
 
@@ -253,6 +253,10 @@ func _build_mobile_controls() -> void:
 	_add_action_button("هدف", "lock_target", Vector2(-112, -225), Vector2(72, 72))
 	_add_action_button("قفز", "jump", Vector2(-218, -180), Vector2(82, 82))
 	_add_action_button("راحة", "interact", Vector2(-320, -85), Vector2(82, 72))
+	_add_action_button("صد", "parry", Vector2(-320, -170), Vector2(68, 64))
+	_add_action_button("ثقيل", "heavy_attack", Vector2(-112, -325), Vector2(72, 64))
+	_add_action_button("جرعة", "use_potion", Vector2(-205, -325), Vector2(72, 64))
+	_add_action_button("سحر", "cast_spell", Vector2(-300, -325), Vector2(72, 64))
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
 	var button := Button.new()
