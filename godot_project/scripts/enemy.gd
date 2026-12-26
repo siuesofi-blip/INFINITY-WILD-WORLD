@@ -78,5 +78,3 @@ func take_damage(amount: float) -> void:
 	if health <= 0.0:
 		queue_free()
 
-func receive_damage(amount: float) -> void:
-	pass
