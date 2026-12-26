@@ -1,4 +1,5 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {WORLD,TOTAL_REGIONS} from './world-data.js';
 
 const $=id=>document.getElementById(id), canvas=$('view');
 let scene,camera,renderer,player,weapon,clock,started=false,paused=false,dead=false;
@@ -67,6 +68,8 @@ document.querySelectorAll('[data-act]').forEach(b=>{const fn=()=>({attack:()=>at
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();attack()}if(e.code==='ShiftLeft')dodge();if(e.code==='KeyE')interact();if(e.code==='KeyQ')heal();if(e.code==='KeyR')parry();if(e.code==='Tab'){e.preventDefault();lockTarget()}});addEventListener('keyup',e=>keys[e.code]=false);
 const stick=$('stick'),nub=$('nub');let stickId=null;stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(stickId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});function moveStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.min(42,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);move.x=Math.cos(a)*len/42;move.y=Math.sin(a)*len/42;nub.style.left=(r.width/2-24+Math.cos(a)*len)+'px';nub.style.top=(r.height/2-24+Math.sin(a)*len)+'px'}function resetStick(){stickId=null;move.x=0;move.y=0;nub.style.left='37px';nub.style.top='37px'}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
 $('bag').onclick=()=>{$('inventory').classList.remove('hidden');syncInventory();paused=true};$('closeInv').onclick=()=>{$('inventory').classList.add('hidden');paused=false};
+function renderAtlas(){const host=$('atlasList');if(!host)return;host.innerHTML=WORLD.map(realm=>'<section class="atlasRealm"><h3>'+realm.name+'</h3>'+realm.regions.map(r=>'<div class="atlasRegion"><span>'+String(r.id).padStart(2,'0')+'. '+r.name+'</span><small>'+(r.id===1?'متاحة تجريبياً':'مقفلة')+' · الزعيم: '+r.boss+'</small></div>').join('')+'</section>').join('')}
+$('atlas').onclick=()=>{renderAtlas();$('atlasPanel').classList.remove('hidden');paused=true};$('closeAtlas').onclick=()=>{$('atlasPanel').classList.add('hidden');paused=false};
 addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
 try{buildWorld();$('boot').style.display='none';$('game').style.display='block';$('menu').classList.remove('hidden')}catch(e){$('boot').innerHTML='<p>تعذر تشغيل محرك 3D. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.</p><small>'+e.message+'</small>'}
