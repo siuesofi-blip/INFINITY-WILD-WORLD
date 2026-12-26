@@ -9,12 +9,21 @@ var boss: Node3D
 var hud: CanvasLayer
 var message_label: Label
 var boss_bar: ProgressBar
+var health_bar: ProgressBar
+var stamina_bar: ProgressBar
 
 func _ready() -> void:
 	_build_environment()
 	_build_player()
 	_build_enemies()
 	_build_ui()
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(player):
+		health_bar.value = player.health
+		stamina_bar.value = player.stamina
+	if is_instance_valid(boss) and boss_bar:
+		boss_bar.value = boss.health
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -150,18 +159,18 @@ func _build_ui() -> void:
 	var name_label := Label.new()
 	name_label.text = "SOFIAN  •  THE EXILED"
 	stack.add_child(name_label)
-	var hp := ProgressBar.new()
-	hp.max_value = 100
-	hp.value = 100
-	hp.show_percentage = false
-	hp.name = "Health"
-	stack.add_child(hp)
-	var stamina := ProgressBar.new()
-	stamina.max_value = 100
-	stamina.value = 100
-	stamina.show_percentage = false
-	stamina.name = "Stamina"
-	stack.add_child(stamina)
+	health_bar = ProgressBar.new()
+	health_bar.max_value = 100
+	health_bar.value = 100
+	health_bar.show_percentage = false
+	health_bar.name = "Health"
+	stack.add_child(health_bar)
+	stamina_bar = ProgressBar.new()
+	stamina_bar.max_value = 100
+	stamina_bar.value = 100
+	stamina_bar.show_percentage = false
+	stamina_bar.name = "Stamina"
+	stack.add_child(stamina_bar)
 	message_label = Label.new()
 	message_label.text = "غابة الرماد — اعثر على حارس المقبرة"
 	message_label.position = Vector2(22, 128)
