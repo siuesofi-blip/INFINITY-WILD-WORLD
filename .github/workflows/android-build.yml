@@ -35,6 +35,16 @@ jobs:
           version: 4.3.0
           use-dotnet: false
           include-templates: true
+      - name: Install Android export templates
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 "https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" --output /tmp/godot-export-templates.tpz
+          mkdir -p /tmp/godot-export-templates
+          unzip -q -o /tmp/godot-export-templates.tpz -d /tmp/godot-export-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          cp -a /tmp/godot-export-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          test -f "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
       - name: Import and validate Godot project
         shell: bash
         run: |
