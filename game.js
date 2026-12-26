@@ -21,7 +21,7 @@ const mats={ground:mat('#34372f'),dark:mat('#17191b'),stone:mat('#55514a'),wood:
 function box(x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function tree(x,z,h=5){const g=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.38,h*.55,7),mats.wood);trunk.position.y=h*.27;trunk.castShadow=true;g.add(trunk);for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.ConeGeometry(h*(.34-i*.045),h*.48,7),mats.leaf);crown.position.y=h*(.53+i*.15);crown.castShadow=true;g.add(crown)}g.position.set(x,0,z);scene.add(g);decor.push(g)}
 function makeHumanoid(color,boss=false){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.CapsuleGeometry(boss?.68:.42,boss?1.1:.8,5,8),mat(color,.65,.25));body.position.y=boss?1.45:1.05;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(boss?.42:.27,12,10),mat('#8b7968'));head.position.y=boss?2.45:1.85;g.add(head);const eyeMat=new THREE.MeshBasicMaterial({color:boss?'#ff3a22':'#d54b35'});for(const x of [-.11,.11]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),eyeMat);eye.position.set(x,boss?2.48:1.88,.24);g.add(eye)}const blade=new THREE.Mesh(new THREE.BoxGeometry(boss?.16:.09,boss?2.1:1.25,.13),mat('#aaa99c',.25,.8));blade.position.set(boss?-.9:-.57,boss?1.5:1.05,.05);blade.rotation.z=.3;g.add(blade);return g}
-function addEnemy(x,z,boss=false){const mesh=makeHumanoid(boss?'#4b3436':'#453b38',boss);mesh.position.set(x,0,z);scene.add(mesh);const e={mesh,boss,hp:boss?bossHealth:100,max:boss?bossHealth:100,alive:true,attack:1.5,stun:0,home:v(x,0,z),speed:boss?2.1:1.25};enemies.push(e);return e}
+function addEnemy(x,z,boss=false){const mesh=makeHumanoid(boss?'#4b3436':'#453b38',boss);mesh.position.set(x,0,z);scene.add(mesh);const variant=enemies.length%3;mesh.scale.setScalar(boss?1.42:(variant===0?.86:variant===1?1:1.16));const maxHp=boss?bossHealth:(variant===2?145:variant===0?78:100);const e={mesh,boss,variant,hp:maxHp,max:maxHp,alive:true,attack:1.5,windup:0,stun:0,home:v(x,0,z),speed:boss?2.1:(variant===0?1.85:variant===1?1.25:.88),phase:1};enemies.push(e);return e}
 function buildWorld(){
  scene=new THREE.Scene();scene.background=new THREE.Color('#89908a');scene.fog=new THREE.FogExp2('#89908a',.012);
  camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);
@@ -48,7 +48,7 @@ function buildWorld(){
 }
 function updateHUD(){bar('hp',hp);bar('st',stamina);$('souls').textContent='◈ '+souls;$('lvl').textContent=level;bar('bossHp',bossHealth);syncInventory()}
 function hurt(n){if(invuln>0||dead)return;hp=Math.max(0,hp-n);invuln=.65;updateHUD();if(hp<=0)die()}
-function attack(heavy=false){if(!started||paused||dead||attackCooldown>0)return;const cost=heavy?34:19;if(stamina<cost){toast('لا توجد قدرة كافية');return}stamina-=cost;attackCooldown=heavy?.9:.48;weapon.rotation.x=-1.2;setTimeout(()=>{if(weapon)weapon.rotation.x=0},150);let target=null,dist=999;for(const e of enemies){if(!e.alive)continue;const d=player.position.distanceTo(e.mesh.position);if(d<=(heavy?4.4:3.1)&&d<dist){dist=d;target=e}}if(target){const dmg=heavy?75:38;target.hp-=dmg;toast(heavy?'ضربة ثقيلة!':'ضربة!');if(target.boss){bossHealth=Math.max(0,target.hp);bar('bossHp',bossHealth)}if(target.hp<=0){target.alive=false;scene.remove(target.mesh);souls+=target.boss?500:55;shards+=target.boss?5:1;if(target.boss){$('bossbar').classList.add('hidden');toast('سقط حارس المقبرة • الطريق إلى المدينة مفتوح')}else toast('هُزم العدو • +55 روح');if(souls>=250&&level===1){level=2;toast('ارتقيت إلى المستوى الثاني')}if(lockedEnemy===target)lockedEnemy=null;saveGame()}}updateHUD()}
+function attack(heavy=false){if(!started||paused||dead||attackCooldown>0)return;const cost=heavy?34:19;if(stamina<cost){toast('لا توجد قدرة كافية');return}stamina-=cost;attackCooldown=heavy?.9:.48;weapon.rotation.x=-1.2;setTimeout(()=>{if(weapon)weapon.rotation.x=0},150);let target=null,dist=999;for(const e of enemies){if(!e.alive)continue;const d=player.position.distanceTo(e.mesh.position);if(d<=(heavy?4.4:3.1)&&d<dist){dist=d;target=e}}if(target){const dmg=heavy?75:38;target.hp-=dmg;toast(heavy?'ضربة ثقيلة!':'ضربة!');if(target.boss){bossHealth=Math.max(0,target.hp);bar('bossHp',bossHealth)}if(target.hp<=0){target.alive=false;scene.remove(target.mesh);souls+=target.boss?500:(target.variant===2?90:55);shards+=target.boss?5:1;if(target.boss){$('bossbar').classList.add('hidden');toast('سقط حارس المقبرة • الطريق إلى المدينة مفتوح');checkpoint={x:0,z:-52};saveGame();}else toast('هُزم العدو • +55 روح');if(souls>=250&&level===1){level=2;toast('ارتقيت إلى المستوى الثاني')}if(lockedEnemy===target)lockedEnemy=null;saveGame()}}updateHUD()}
 function dodge(){if(!started||paused||dead||stamina<25||dodgeTime>0)return;stamina-=25;dodgeTime=.32;invuln=.48;const dir=new THREE.Vector3(move.x,0,move.y);if(dir.length()<.1)dir.set(0,0,1);dir.normalize();player.position.addScaledVector(dir,3.3);updateHUD()}
 function heal(){if(heals<=0||hp>=100){toast('لا يمكن استخدام العلاج');return}heals--;hp=Math.min(100,hp+42);updateHUD();toast('استعدت جزءاً من صحتك • المتبقي '+heals)}
 function interact(){if(remainsMesh&&player.position.distanceTo(remainsMesh.position)<3.2){souls+=lostSouls;lostSouls=0;remainsPos=null;scene.remove(remainsMesh);remainsMesh=null;updateHUD();saveGame();toast('استعدت أرواحك المفقودة!')}else if(player.position.distanceTo(v(0,0,13))<4){checkpoint={x:0,z:8};player.position.set(checkpoint.x,0,checkpoint.z);hp=100;stamina=100;heals=3;enemies.forEach(e=>{if(!e.alive&&!e.boss){e.alive=true;e.hp=e.max;scene.add(e.mesh);e.mesh.position.copy(e.home)}});updateHUD();saveGame();toast('استرحت عند شعلة الرماد • تم استعادة الصحة وحفظ التقدم')}else if(player.position.distanceTo(v(0,0,-61))<7)toast('حارس المقبرة يحرس الطريق… اقترب بحذر');else toast('لا يوجد شيء للتفاعل هنا')}
@@ -58,7 +58,25 @@ function animate(){
  const forward=new THREE.Vector3(move.x,0,move.y);if(keys.KeyW||keys.ArrowUp)forward.z-=1;if(keys.KeyS||keys.ArrowDown)forward.z+=1;if(keys.KeyA||keys.ArrowLeft)forward.x-=1;if(keys.KeyD||keys.ArrowRight)forward.x+=1;
  if(forward.length()>1)forward.normalize();if(forward.length()>.04){const speed= dodgeTime>0?13:5.2;player.position.addScaledVector(forward,speed*dt);player.rotation.y=Math.atan2(forward.x,forward.z)}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-85,85);player.position.z=THREE.MathUtils.clamp(player.position.z,-85,85);
- for(const e of enemies){if(!e.alive)continue;if(e.stun>0){e.stun-=dt;continue}const delta=player.position.clone().sub(e.mesh.position);const d=delta.length();if(d<17){delta.y=0;delta.normalize();e.mesh.position.addScaledVector(delta,e.speed*dt);e.mesh.lookAt(player.position);e.attack-=dt;if(d<(e.boss?2.6:2.1)&&e.attack<=0){if(parryTime>0){e.stun=2.2;e.attack=1.4;souls+=20;toast('صد مثالي! +20 روح');parryTime=0;updateHUD();saveGame()}else hurt(e.boss?19:11);e.attack=e.boss?1.5:2.1}}}
+ for(const e of enemies){if(!e.alive)continue;if(e.stun>0){e.stun-=dt;continue}const delta=player.position.clone().sub(e.mesh.position);const d=delta.length();if(d<17){delta.y=0;delta.normalize();e.mesh.position.addScaledVector(delta,e.speed*dt);e.mesh.lookAt(player.position);e.attack-=dt;
+ const enraged=e.boss&&e.hp<=e.max*.5;
+ if(enraged&&e.phase===1){e.phase=2;e.speed=2.85;toast('حارس المقبرة دخل طور الغضب!');}
+ const reach=e.boss?(enraged?3.35:2.65):(e.variant===0?1.85:2.15);
+ if(d<reach+1.1&&e.attack<=0&&e.windup<=0){e.windup=e.boss?(enraged?.62:.9):.58;e.mesh.userData.winding=true;toast(e.boss?'احذر! ضربة الحارس الثقيلة':'العدو يستعد للهجوم');}
+ if(e.windup>0){
+   e.windup-=dt;
+   e.mesh.scale.setScalar((e.boss?1.42:(e.variant===0?.86:e.variant===1?1:1.16))*(1+Math.max(0,e.windup)*.12));
+   if(e.windup<=0){
+     e.mesh.scale.setScalar(e.boss?1.42:(e.variant===0?.86:e.variant===1?1:1.16));
+     e.mesh.userData.winding=false;
+     const now=player.position.distanceTo(e.mesh.position);
+     if(now<reach){
+       if(parryTime>0){e.stun=e.boss?2.6:2.0;e.attack=e.boss?1.25:1.7;souls+=e.boss?35:20;toast('صد مثالي! +أرواح');parryTime=0;updateHUD();saveGame();}
+       else {hurt(e.boss?(enraged?25:19):(e.variant===2?16:11));const push=player.position.clone().sub(e.mesh.position).setY(0).normalize();player.position.addScaledVector(push,e.boss?1.25:.65);}
+     }
+     e.attack=e.boss?(enraged?1.05:1.65):(e.variant===0?1.55:2.1);
+   }
+ }}}
  const desired=v(player.position.x,player.position.y+5.2,player.position.z+9.5);camera.position.lerp(desired,.11);camera.lookAt(lockedEnemy&&lockedEnemy.alive?lockedEnemy.mesh.position.x:player.position.x,lockedEnemy&&lockedEnemy.alive?1.5:1.1,lockedEnemy&&lockedEnemy.alive?lockedEnemy.mesh.position.z:player.position.z-2.2);
  if(player.position.z<-35&&player.position.z>-43&&Math.abs(player.position.x)<9)toastTimer=Math.max(toastTimer,.01);
  }
