@@ -41,6 +41,7 @@ var heavy_anim_timer := 0.0
 var collected_pickups: Array[String] = []
 var collected_relics: Array[String] = []
 var weapon_level := 0
+var armor_level := 0
 var lock_marker: MeshInstance3D
 
 func _ready() -> void:
@@ -99,6 +100,7 @@ func _build_body() -> void:
 	var chest_mesh := BoxMesh.new()
 	chest_mesh.size = Vector3(0.52, 0.68, 0.13)
 	chest_plate.mesh = chest_mesh
+	chest_plate.name = "ChestPlate"
 	chest_plate.position = Vector3(0, 1.18, -0.315)
 	var plate_material := StandardMaterial3D.new()
 	plate_material.albedo_color = Color(0.13, 0.15, 0.17)
@@ -442,6 +444,28 @@ func upgrade_weapon() -> bool:
 	_save_progress()
 	return true
 
+func upgrade_armor() -> bool:
+	if armor_level >= 3:
+		return false
+	var cost := 160 + armor_level * 125
+	if souls < cost:
+		return false
+	souls -= cost
+	armor_level += 1
+	var chest := visual.get_node_or_null("ChestPlate") as MeshInstance3D if is_instance_valid(visual) else null
+	if is_instance_valid(chest):
+		var plate := StandardMaterial3D.new()
+		plate.albedo_color = Color(0.16, 0.18, 0.20).lightened(float(armor_level) * 0.12)
+		plate.metallic = 0.94
+		plate.roughness = maxf(0.16, 0.28 - float(armor_level) * 0.035)
+		if armor_level == 3:
+			plate.emission_enabled = true
+			plate.emission = Color(0.11, 0.035, 0.012)
+		chest.material_override = plate
+		chest.scale = Vector3(1.0 + float(armor_level) * 0.035, 1.0 + float(armor_level) * 0.025, 1.0)
+	_save_progress()
+	return true
+
 func has_collected_pickup(pickup_id: String) -> bool:
 	return collected_pickups.has(pickup_id)
 
@@ -528,6 +552,7 @@ func _save_progress() -> void:
 	config.set_value("progress", "lost_souls", lost_souls)
 	config.set_value("progress", "potions", potions)
 	config.set_value("progress", "weapon_level", weapon_level)
+	config.set_value("progress", "armor_level", armor_level)
 	config.set_value("progress", "collected_pickups", PackedStringArray(collected_pickups))
 	config.set_value("progress", "collected_relics", PackedStringArray(collected_relics))
 	var error := config.save("user://infinity_save.cfg")
@@ -549,6 +574,7 @@ func _load_progress() -> void:
 	lost_souls = int(config.get_value("progress", "lost_souls", 0))
 	potions = clampi(int(config.get_value("progress", "potions", 3)), 0, 5)
 	weapon_level = clampi(int(config.get_value("progress", "weapon_level", 0)), 0, 3)
+	armor_level = clampi(int(config.get_value("progress", "armor_level", 0)), 0, 3)
 	collected_pickups.clear()
 	var saved_pickups: PackedStringArray = config.get_value("progress", "collected_pickups", PackedStringArray())
 	for pickup_id in saved_pickups:
@@ -573,7 +599,8 @@ func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO, attacker: Nod
 		return
 	if impact.length() > 0.01:
 		apply_impact(impact, 5.0)
-	health = maxf(0.0, health - amount)
+	var damage_reduction := float(armor_level) * 0.09
+	health = maxf(0.0, health - amount * (1.0 - damage_reduction))
 	hurt_timer = 0.45
 	if health <= 0.0:
 		var death_position := global_position

@@ -14,6 +14,8 @@ var stamina_bar: ProgressBar
 var mana_bar: ProgressBar
 var souls_label: Label
 var relics_label: Label
+var inventory_panel: PanelContainer
+var inventory_content: Label
 var checkpoint_near := false
 var stage_exit_near := false
 var boss_defeated := false
@@ -24,14 +26,19 @@ var gate_right: Node3D
 var stage_complete_label: Label
 var loot_collected_count := 0
 
+
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var saved_stage := ConfigFile.new()
 	if saved_stage.load("user://infinity_save.cfg") == OK:
 		boss_defeated = bool(saved_stage.get_value("progress", "boss_defeated", false))
 		stage_completed = bool(saved_stage.get_value("progress", "first_stage_complete", false))
 	_build_player()
+	player.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_build_environment()
 	_build_enemies()
+	for enemy in enemies:
+		enemy.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_build_stage_exit()
 	_build_loot_pickups()
 	_build_ui()
@@ -46,7 +53,10 @@ func _ready() -> void:
 	if stage_completed and stage_complete_label:
 		stage_complete_label.visible = true
 
+
 func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("toggle_inventory"):
+		_set_inventory_visible(not inventory_panel.visible)
 	if is_instance_valid(player):
 		health_bar.value = player.health
 		stamina_bar.value = player.stamina
@@ -62,6 +72,7 @@ func _process(_delta: float) -> void:
 	if souls_label and is_instance_valid(player):
 		souls_label.text = "الأرواح: %d   |   جرعات: %d   |   السيف: +%d" % [player.souls, player.potions, player.weapon_level]
 		relics_label.text = "الذكريات: %d / 3" % player.collected_relics.size()
+		inventory_content.text = _get_inventory_text()
 	if checkpoint_near and Input.is_action_just_pressed("interact"):
 		_rest_at_checkpoint()
 	if checkpoint_near and Input.is_action_just_pressed("upgrade_weapon"):
@@ -69,11 +80,33 @@ func _process(_delta: float) -> void:
 			message_label.text = "تمت ترقية السيف إلى المستوى %d" % player.weapon_level
 		else:
 			message_label.text = "تحتاج إلى أرواح أكثر أو أن السيف بلغ المستوى الأقصى"
+	if checkpoint_near and Input.is_action_just_pressed("upgrade_armor"):
+		if player.upgrade_armor():
+			message_label.text = "تمت ترقية الدرع إلى المستوى %d" % player.armor_level
+		else:
+			message_label.text = "تحتاج إلى أرواح أكثر أو أن الدرع بلغ المستوى الأقصى"
 	elif stage_exit_near and Input.is_action_just_pressed("interact"):
 		if boss_defeated:
 			_complete_first_stage()
 		elif message_label:
 			message_label.text = "البوابة مختومة — اهزم حارس المقبرة أولاً"
+
+func _set_inventory_visible(visible_state: bool) -> void:
+	if not is_instance_valid(inventory_panel):
+		return
+	inventory_panel.visible = visible_state
+	get_tree().paused = visible_state
+
+func _get_inventory_text() -> String:
+	if not is_instance_valid(player):
+		return ""
+	var items := "• عشبة الرماد: %s\n• شظية الجمر: %s\n• وديعة الأرواح: %s" % [
+		"مجمعة" if player.has_collected_pickup("ashen_herb") else "غير موجودة",
+		"مجمعة" if player.has_collected_pickup("ember_fragment") else "غير موجودة",
+		"مجمعة" if player.has_collected_pickup("grave_soul_cache") else "غير موجودة"
+	]
+	var memories := "%d / 3" % player.collected_relics.size()
+	return "الأرواح: %d\nالأرواح المفقودة: %d\nجرعات العلاج: %d / 5\nمستوى السيف: +%d\nمستوى الدرع: +%d\nالذكريات: %s\n\nالغنائم:\n%s" % [player.souls, player.lost_souls, player.potions, player.weapon_level, player.armor_level, memories, items]
 
 func _build_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -378,6 +411,7 @@ func _build_enemies() -> void:
 
 func _build_ui() -> void:
 	hud = CanvasLayer.new()
+	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(hud)
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 16)
@@ -446,6 +480,29 @@ func _build_ui() -> void:
 	stage_complete_label.add_theme_color_override("font_color", Color(0.92, 0.78, 0.48))
 	stage_complete_label.visible = false
 	hud.add_child(stage_complete_label)
+	inventory_panel = PanelContainer.new()
+	inventory_panel.name = "InventoryPanel"
+	inventory_panel.set_anchors_preset(Control.PRESET_CENTER)
+	inventory_panel.position = Vector2(-220, -175)
+	inventory_panel.size = Vector2(440, 350)
+	inventory_panel.visible = false
+	inventory_panel.process_mode = Node.PROCESS_MODE_ALWAYS
+	var inventory_stack := VBoxContainer.new()
+	inventory_panel.add_child(inventory_stack)
+	var inventory_title := Label.new()
+	inventory_title.text = "حقيبة SOFIAN"
+	inventory_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inventory_title.add_theme_font_size_override("font_size", 24)
+	inventory_stack.add_child(inventory_title)
+	inventory_content = Label.new()
+	inventory_content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inventory_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inventory_stack.add_child(inventory_content)
+	var inventory_hint := Label.new()
+	inventory_hint.text = "اضغط I أو زر الحقيبة للإغلاق"
+	inventory_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inventory_stack.add_child(inventory_hint)
+	hud.add_child(inventory_panel)
 	var hint := Label.new()
 	hint.text = "الحركة يسار الشاشة  •  الهجوم والمهارات يميناً"
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -456,15 +513,16 @@ func _build_ui() -> void:
 	_build_mobile_controls()
 
 func _build_mobile_controls() -> void:
-	# Two compact rows leave the left side clear for the virtual movement area.
+	# Three compact rows keep the left side clear for the virtual movement area.
 	var actions := [
-		["هجوم", "attack"], ["تفادي", "dodge"], ["هدف", "lock_target"], ["قفز", "jump"], ["صد", "parry"],
-		["ثقيل", "heavy_attack"], ["جرعة", "use_potion"], ["سحر", "cast_spell"], ["راحة", "interact"], ["ترقية", "upgrade_weapon"]
+		["هجوم", "attack"], ["تفادي", "dodge"], ["هدف", "lock_target"], ["قفز", "jump"],
+		["ثقيل", "heavy_attack"], ["صد", "parry"], ["جرعة", "use_potion"], ["سحر", "cast_spell"],
+		["راحة", "interact"], ["سيف", "upgrade_weapon"], ["درع", "upgrade_armor"], ["حقيبة", "toggle_inventory"]
 	]
 	for i in range(actions.size()):
-		var row := int(i / 5)
-		var column := i % 5
-		var offset := Vector2(-68.0 - float(4 - column) * 70.0, -58.0 - float(row) * 62.0)
+		var row := int(i / 4)
+		var column := i % 4
+		var offset := Vector2(-68.0 - float(3 - column) * 70.0, -58.0 - float(row) * 62.0)
 		_add_action_button(actions[i][0], actions[i][1], offset, Vector2(64, 54))
 
 func _add_action_button(caption: String, action: String, offset: Vector2, button_size: Vector2) -> void:
