@@ -116,12 +116,87 @@ func _build_environment() -> void:
 		var z := float((i * 61) % 151) - 75.0
 		if Vector2(x, z).length() > 8.0:
 			_make_dead_tree(Vector3(x, 0, z), i)
+	_build_graveyard_details()
 	_build_first_stage_path()
 	_build_checkpoint()
 	_build_physics_props()
 	_build_stage_landmarks()
 	_build_lore_relics()
 
+
+func _build_graveyard_details() -> void:
+	# MultiMesh keeps the extra cemetery dressing inexpensive on mobile GPUs.
+	var rock_mesh := SphereMesh.new()
+	rock_mesh.radius = 0.58
+	rock_mesh.height = 0.92
+	rock_mesh.radial_segments = 8
+	rock_mesh.rings = 4
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color(0.16, 0.15, 0.14)
+	rock_material.roughness = 0.98
+	rock_mesh.material = rock_material
+	var rocks := MultiMesh.new()
+	rocks.transform_format = MultiMesh.TRANSFORM_3D
+	rocks.mesh = rock_mesh
+	rocks.instance_count = 68
+	for i in range(68):
+		var angle := float(i) * 2.399963
+		var radius := 12.0 + float((i * 17) % 49)
+		var scale := Vector3(0.45 + float(i % 4) * 0.16, 0.32 + float(i % 3) * 0.13, 0.42 + float(i % 5) * 0.11)
+		var position := Vector3(cos(angle) * radius, scale.y * 0.55, sin(angle) * radius - 8.0)
+		var rotation := Vector3(float(i % 5) * 0.12, angle, float(i % 7) * 0.08)
+		rocks.set_instance_transform(i, Transform3D(Basis.from_euler(rotation).scaled(scale), position))
+	var rock_instances := MultiMeshInstance3D.new()
+	rock_instances.name = "AshRockScatter"
+	rock_instances.multimesh = rocks
+	add_child(rock_instances)
+
+	var grave_mesh := BoxMesh.new()
+	grave_mesh.size = Vector3(0.68, 1.25, 0.24)
+	var grave_material := StandardMaterial3D.new()
+	grave_material.albedo_color = Color(0.105, 0.10, 0.095)
+	grave_material.roughness = 0.96
+	grave_mesh.material = grave_material
+	var graves := MultiMesh.new()
+	graves.transform_format = MultiMesh.TRANSFORM_3D
+	graves.mesh = grave_mesh
+	graves.instance_count = 24
+	for i in range(24):
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var x := side * (7.0 + float((i * 5) % 12))
+		var z := -24.0 - float((i * 11) % 43)
+		var scale := Vector3(0.85 + float(i % 3) * 0.12, 0.78 + float(i % 4) * 0.12, 0.8)
+		var rotation := Vector3(0, float(i % 5) * 0.12, float(i % 4 - 2) * 0.035)
+		graves.set_instance_transform(i, Transform3D(Basis.from_euler(rotation).scaled(scale), Vector3(x, 0.66 * scale.y, z)))
+	var grave_instances := MultiMeshInstance3D.new()
+	grave_instances.name = "BrokenGraveMarkers"
+	grave_instances.multimesh = graves
+	add_child(grave_instances)
+
+	var ash_mesh := SphereMesh.new()
+	ash_mesh.radius = 1.0
+	ash_mesh.height = 0.22
+	ash_mesh.radial_segments = 10
+	ash_mesh.rings = 3
+	var ash_material := StandardMaterial3D.new()
+	ash_material.albedo_color = Color(0.105, 0.095, 0.09, 0.78)
+	ash_material.roughness = 1.0
+	ash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ash_mesh.material = ash_material
+	var ash_fields := MultiMesh.new()
+	ash_fields.transform_format = MultiMesh.TRANSFORM_3D
+	ash_fields.mesh = ash_mesh
+	ash_fields.instance_count = 26
+	for i in range(26):
+		var angle := float(i) * 2.399963 + 0.4
+		var radius := 9.0 + float((i * 19) % 55)
+		var scale := Vector3(1.4 + float(i % 4) * 0.45, 1.0, 0.9 + float(i % 3) * 0.4)
+		var position := Vector3(cos(angle) * radius, 0.025, sin(angle) * radius - 10.0)
+		ash_fields.set_instance_transform(i, Transform3D(Basis.from_euler(Vector3(0, angle, 0)).scaled(scale), position))
+	var ash_instances := MultiMeshInstance3D.new()
+	ash_instances.name = "WindblownAshPatches"
+	ash_instances.multimesh = ash_fields
+	add_child(ash_instances)
 
 func _build_physics_props() -> void:
 	# A small number of simulated props keeps mobile physics affordable.
