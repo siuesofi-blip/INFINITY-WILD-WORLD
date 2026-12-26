@@ -75,6 +75,8 @@ func _build_environment() -> void:
 		var z := float((i * 29) % 47) - 23.0
 		if Vector2(x, z).length() > 5.0:
 			_make_dead_tree(Vector3(x, 0, z), i)
+	_build_first_stage_path()
+	_build_checkpoint()
 
 func _make_ruin(pos: Vector3, seed: int) -> void:
 	var mesh := MeshInstance3D.new()
@@ -216,3 +218,74 @@ func _press_action(action: String) -> void:
 
 func _release_action(action: String) -> void:
 	Input.action_release(action)
+
+func _build_first_stage_path() -> void:
+	var stone_mat := StandardMaterial3D.new()
+	stone_mat.albedo_color = Color(0.29, 0.27, 0.24)
+	stone_mat.roughness = 0.94
+	for i in range(18):
+		var slab := MeshInstance3D.new()
+		var slab_mesh := BoxMesh.new()
+		slab_mesh.size = Vector3(2.3 + float(i % 3) * 0.3, 0.16, 1.35)
+		slab.mesh = slab_mesh
+		slab.position = Vector3(sin(float(i) * 0.35) * 1.8, 0.03, 5.0 - float(i) * 1.65)
+		slab.rotation.y = sin(float(i) * 0.5) * 0.12
+		slab.material_override = stone_mat
+		add_child(slab)
+	for side in [-1.0, 1.0]:
+		var pillar := MeshInstance3D.new()
+		var pillar_mesh := CylinderMesh.new()
+		pillar_mesh.top_radius = 0.35
+		pillar_mesh.bottom_radius = 0.52
+		pillar_mesh.height = 4.2
+		pillar.mesh = pillar_mesh
+		pillar.position = Vector3(side * 5.2, 2.1, -23.0)
+		var dark_stone := StandardMaterial3D.new()
+		dark_stone.albedo_color = Color(0.12, 0.115, 0.11)
+		dark_stone.roughness = 0.88
+		pillar.material_override = dark_stone
+		add_child(pillar)
+
+func _build_checkpoint() -> void:
+	var shrine := StaticBody3D.new()
+	shrine.name = "AshenRestShrine"
+	shrine.position = Vector3(0, 0, 5.0)
+	var base := MeshInstance3D.new()
+	var base_mesh := CylinderMesh.new()
+	base_mesh.top_radius = 1.15
+	base_mesh.bottom_radius = 1.35
+	base_mesh.height = 0.35
+	base.mesh = base_mesh
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.18, 0.17, 0.16)
+	stone.roughness = 0.78
+	base.material_override = stone
+	shrine.add_child(base)
+	var flame := MeshInstance3D.new()
+	var flame_mesh := SphereMesh.new()
+	flame_mesh.radius = 0.24
+	flame_mesh.height = 0.55
+	flame.mesh = flame_mesh
+	flame.position.y = 0.65
+	var ember := StandardMaterial3D.new()
+	ember.albedo_color = Color(0.8, 0.22, 0.045)
+	ember.emission_enabled = true
+	ember.emission = Color(0.9, 0.12, 0.015)
+	flame.material_override = ember
+	shrine.add_child(flame)
+	add_child(shrine)
+	var trigger := Area3D.new()
+	trigger.position = Vector3(0, 0.8, 5.0)
+	var shape_node := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = 2.2
+	shape_node.shape = sphere
+	trigger.add_child(shape_node)
+	trigger.body_entered.connect(_on_checkpoint_entered)
+	add_child(trigger)
+
+func _on_checkpoint_entered(body: Node3D) -> void:
+	if body.has_method("activate_checkpoint"):
+		body.activate_checkpoint(Vector3(0, 0, 5.0))
+		if message_label:
+			message_label.text = "نقطة الراحة فُعّلت — ستعود إلى هنا عند السقوط"
