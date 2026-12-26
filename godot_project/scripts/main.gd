@@ -21,11 +21,27 @@ var stage_exit_gate: Node3D
 var stage_complete_label: Label
 var loot_collected_count := 0
 
-		_build_player()
+func _ready() -> void:
+	var saved_stage := ConfigFile.new()
+	if saved_stage.load("user://infinity_save.cfg") == OK:
+		boss_defeated = bool(saved_stage.get_value("progress", "boss_defeated", false))
+		stage_completed = bool(saved_stage.get_value("progress", "first_stage_complete", false))
+	_build_environment()
+	_build_player()
 	_build_enemies()
 	_build_stage_exit()
 	_build_loot_pickups()
 	_build_ui()
+	if boss_defeated:
+		boss.set("defeated", true)
+		boss.visible = false
+		boss.set_physics_process(false)
+		boss.collision_layer = 0
+		boss.collision_mask = 0
+		boss.remove_from_group("enemies")
+		_on_enemy_defeated(true)
+	if stage_completed and stage_complete_label:
+		stage_complete_label.visible = true
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(player):
