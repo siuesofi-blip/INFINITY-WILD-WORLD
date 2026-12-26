@@ -174,7 +174,7 @@ func _input(event: InputEvent) -> void:
 			move_touch_id = -1
 			touch_move = Vector2.ZERO
 	elif event is InputEventScreenDrag and event.index == move_touch_id:
-		var delta_touch := event.position - move_touch_origin
+		var delta_touch: Vector2 = event.position - move_touch_origin
 		touch_move = (delta_touch / 85.0).limit_length(1.0)
 
 func _physics_process(delta: float) -> void:
@@ -339,10 +339,10 @@ func _attack() -> void:
 	for node in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(node) or node.is_queued_for_deletion():
 			continue
-		var offset := node.global_position - global_position
-		var distance := offset.length()
-		var facing := -global_transform.basis.z
-		var to_enemy := offset.normalized()
+		var offset: Vector3 = node.global_position - global_position
+		var distance: float = offset.length()
+		var facing: Vector3 = -global_transform.basis.z
+		var to_enemy: Vector3 = offset.normalized()
 		if distance < 2.65 and facing.dot(to_enemy) > 0.18:
 			if node.has_method("take_damage"):
 				node.take_damage((48.0 if attack_number % 3 == 0 else 36.0) * (1.0 + weapon_level * 0.18), self)
@@ -361,8 +361,8 @@ func _heavy_attack() -> void:
 		if not is_instance_valid(node) or node.is_queued_for_deletion():
 			continue
 		var offset: Vector3 = node.global_position - global_position
-		var distance := offset.length()
-		var direction := offset.normalized()
+		var distance: float = offset.length()
+		var direction: Vector3 = offset.normalized()
 		if distance < 3.25 and (-global_transform.basis.z).dot(direction) > -0.05:
 			if node.has_method("take_damage"):
 				node.take_damage(88.0 * (1.0 + weapon_level * 0.18), self)
