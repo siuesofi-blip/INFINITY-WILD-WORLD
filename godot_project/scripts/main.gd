@@ -314,8 +314,9 @@ func _build_ashen_city() -> void:
 		tower_mesh.bottom_radius = 2.8
 		tower_mesh.height = 10.0
 		_city_mesh(tower, tower_mesh, Vector3(0, 5.0, 0), dark_stone, "TowerStone")
-		var roof := ConeMesh.new()
-		roof.radius = 3.1
+		var roof := CylinderMesh.new()
+		roof.top_radius = 0.0
+		roof.bottom_radius = 3.1
 		roof.height = 3.2
 		_city_mesh(tower, roof, Vector3(0, 11.4, 0), roof_mat, "TowerRoof")
 		var slit := BoxMesh.new()
