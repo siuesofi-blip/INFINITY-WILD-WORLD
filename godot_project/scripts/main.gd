@@ -600,11 +600,11 @@ func _interact_with_city_npc(npc: Dictionary) -> void:
 		else:
 			dialogue = "جرعة العلاج تكلف 35 روحاً. احتفظ بمكان فارغ في حقيبتك."
 	elif role == "الحداد":
-		if player.souls >= 80 and player.weapon_level < 3:
+		if player.souls >= 180 and player.weapon_level < 3:
 			if player.upgrade_weapon():
 				dialogue = "سمعت معدن سيفك يغني من جديد. تمت ترقيته."
 		else:
-			dialogue = "أستطيع تقوية سيفك مقابل 80 روحاً، حتى المستوى الثالث."
+			dialogue = "تقوية السيف تبدأ من 180 روحاً، وتزداد الكلفة مع كل مستوى. الحد الأقصى +3."
 	elif role == "حافظة الذكريات":
 		dialogue = "الذكريات التي عثرت عليها: %d من 3. %s" % [player.collected_relics.size(), dialogue]
 	message_label.text = "%s\n%s" % [npc["name"], dialogue]
