@@ -4,21 +4,26 @@ extends CharacterBody3D
 @export var max_health := 120.0
 @export var move_speed := 2.6
 var health := 120.0
-var attack_timer := 0.0
+var attack_timer := 1.0
+var windup_timer := 0.0
+var recovery_timer := 0.0
 var player: Node3D
 var visual: MeshInstance3D
+var phase_two := false
+var stagger_timer := 0.0
+var attack_flash: MeshInstance3D
 
 func _ready() -> void:
 	add_to_group("enemies")
 	if is_boss:
 		max_health = 500.0
-		move_speed = 1.9
+		move_speed = 1.75
 	health = max_health
 	_build_creature()
 	var collider := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.55 if is_boss else 0.38
-	shape.height = 2.0 if is_boss else 1.45
+	shape.radius = 0.62 if is_boss else 0.38
+	shape.height = 2.15 if is_boss else 1.45
 	collider.shape = shape
 	add_child(collider)
 	player = get_tree().get_first_node_in_group("player")
@@ -26,55 +31,146 @@ func _ready() -> void:
 func _build_creature() -> void:
 	visual = MeshInstance3D.new()
 	var body := CapsuleMesh.new()
-	body.radius = 0.58 if is_boss else 0.38
-	body.height = 1.8 if is_boss else 1.25
+	body.radius = 0.62 if is_boss else 0.38
+	body.height = 1.9 if is_boss else 1.25
 	visual.mesh = body
 	visual.position.y = 1.0 if is_boss else 0.72
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.16, 0.10, 0.09) if is_boss else Color(0.25, 0.16, 0.15)
-	skin.roughness = 0.85
+	skin.albedo_color = Color(0.105, 0.075, 0.07) if is_boss else Color(0.19, 0.12, 0.12)
+	skin.roughness = 0.9
 	visual.material_override = skin
 	add_child(visual)
 	var eye_mat := StandardMaterial3D.new()
-	eye_mat.albedo_color = Color(0.8, 0.035, 0.015)
+	eye_mat.albedo_color = Color(0.9, 0.035, 0.008)
 	eye_mat.emission_enabled = true
-	eye_mat.emission = Color(0.8, 0.025, 0.005)
+	eye_mat.emission = Color(0.9, 0.025, 0.004)
 	for side in [-1.0, 1.0]:
 		var eye := MeshInstance3D.new()
 		var eye_mesh := SphereMesh.new()
-		eye_mesh.radius = 0.07 if is_boss else 0.045
+		eye_mesh.radius = 0.075 if is_boss else 0.045
 		eye.mesh = eye_mesh
-		eye.position = Vector3(side * 0.18, visual.position.y + 0.2, -0.32)
+		eye.position = Vector3(side * 0.2, visual.position.y + 0.2, -0.34)
 		eye.material_override = eye_mat
 		add_child(eye)
+	if is_boss:
+		var crown := MeshInstance3D.new()
+		var crown_mesh := CylinderMesh.new()
+		crown_mesh.top_radius = 0.12
+		crown_mesh.bottom_radius = 0.72
+		crown_mesh.height = 0.28
+		crown.mesh = crown_mesh
+		crown.position.y = 2.15
+		var crown_mat := StandardMaterial3D.new()
+		crown_mat.albedo_color = Color(0.22, 0.16, 0.08)
+		crown_mat.metallic = 0.85
+		crown_mat.roughness = 0.3
+		crown.material_override = crown_mat
+		add_child(crown)
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player")
 		return
+	stagger_timer = maxf(0.0, stagger_timer - delta)
+	recovery_timer = maxf(0.0, recovery_timer - delta)
 	attack_timer = maxf(0.0, attack_timer - delta)
-	var offset := player.global_position - global_position
-	var distance := offset.length()
-	if distance > (2.0 if is_boss else 1.5):
-		var direction := offset.normalized()
-		velocity.x = direction.x * move_speed
-		velocity.z = direction.z * move_speed
-		look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z))
+	if is_boss and not phase_two and health <= max_health * 0.5:
+		phase_two = true
+		move_speed *= 1.35
+		attack_timer = 0.35
+		_flash_phase_change()
+	if stagger_timer > 0.0 or recovery_timer > 0.0:
+		velocity.x = move_toward(velocity.x, 0.0, delta * 9.0)
+		velocity.z = move_toward(velocity.z, 0.0, delta * 9.0)
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, delta * 8.0)
-		velocity.z = move_toward(velocity.z, 0.0, delta * 8.0)
-		if attack_timer <= 0.0:
-			attack_timer = 1.6 if is_boss else 2.1
-			if player.has_method("receive_damage"):
-				player.receive_damage(18.0 if is_boss else 10.0)
+		var offset := player.global_position - global_position
+		offset.y = 0
+		var distance := offset.length()
+		var attack_range := 2.35 if is_boss else 1.65
+		if windup_timer > 0.0:
+			windup_timer -= delta
+			velocity.x = 0
+			velocity.z = 0
+			if windup_timer <= 0.0:
+				_perform_attack()
+		elif distance > attack_range:
+			var direction := offset.normalized()
+			velocity.x = direction.x * move_speed
+			velocity.z = direction.z * move_speed
+			look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z))
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, delta * 10.0)
+			velocity.z = move_toward(velocity.z, 0.0, delta * 10.0)
+			if attack_timer <= 0.0:
+				windup_timer = 0.72 if is_boss else 0.55
+				attack_timer = (1.55 if phase_two else 2.1) if is_boss else 2.4
+				_show_telegraph()
 	if not is_on_floor():
-		velocity.y -= 22.0 * delta
+		velocity.y -= 24.0 * delta
 	else:
 		velocity.y = -0.5
 	move_and_slide()
 
-func take_damage(amount: float) -> void:
-	health -= amount
+func _show_telegraph() -> void:
+	if not is_instance_valid(attack_flash):
+		attack_flash = MeshInstance3D.new()
+		var ring := CylinderMesh.new()
+		ring.top_radius = 0.82 if is_boss else 0.55
+		ring.bottom_radius = ring.top_radius
+		ring.height = 0.035
+		attack_flash.mesh = ring
+		attack_flash.position.y = 0.08
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.albedo_color = Color(0.95, 0.12, 0.025, 0.75)
+		mat.emission_enabled = true
+		mat.emission = Color(0.9, 0.04, 0.005)
+		attack_flash.material_override = mat
+		add_child(attack_flash)
+	attack_flash.visible = true
+
+func _perform_attack() -> void:
+	if is_instance_valid(attack_flash):
+		attack_flash.visible = false
+	if not is_instance_valid(player):
+		return
+	var distance := global_position.distance_to(player.global_position)
+	if distance <= (3.0 if is_boss else 2.0):
+		if player.has_method("receive_damage"):
+			player.receive_damage((28.0 if phase_two else 23.0) if is_boss else 12.0)
+	recovery_timer = 0.65 if is_boss else 0.42
+
+func _flash_phase_change() -> void:
+	if visual:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.32, 0.035, 0.015)
+		mat.emission_enabled = true
+		mat.emission = Color(0.55, 0.025, 0.005)
+		visual.material_override = mat
+
+func take_damage(amount: float, attacker: Node3D = null) -> void:
+	health = maxf(0.0, health - amount)
+	stagger_timer = 0.16
+	if attacker and is_boss and phase_two:
+		stagger_timer *= 0.6
 	if health <= 0.0:
+		if is_boss:
+			var reward := Label3D.new()
+			reward.text = "حارس المقبرة سقط — الطريق انفتح"
+			reward.position = Vector3(0, 3.2, 0)
+			add_child(reward)
+			set_physics_process(false)
+			collision_layer = 0
+			collision_mask = 0
+			visible = false
+			return
 		queue_free()
 
+func reset_encounter() -> void:
+	health = max_health
+	attack_timer = 1.0
+	windup_timer = 0.0
+	recovery_timer = 0.0
+	phase_two = false
+	visible = true
+	set_physics_process(true)
