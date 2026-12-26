@@ -1,0 +1,49 @@
+name: Android debug APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'godot_project/**'
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-debug:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+      - name: Install Godot 4.3 and export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+      - name: Import and validate Godot project
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path godot_project --quit 2>&1 | tee /tmp/godot-android-import.log
+          if grep -E 'SCRIPT ERROR:|Parse Error:|ERROR: Failed to load script|ERROR: Failed loading resource|ERROR: Cannot open file' /tmp/godot-android-import.log; then
+            exit 1
+          fi
+      - name: Export Android debug APK
+        run: |
+          mkdir -p build
+          godot --headless --path godot_project --export-debug "Android" build/INFINITY_WILD_WORLD-debug.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: INFINITY-WILD-WORLD-Android-debug
+          path: build/INFINITY_WILD_WORLD-debug.apk
+          if-no-files-found: error
