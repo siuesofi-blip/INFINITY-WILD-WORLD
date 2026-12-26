@@ -109,7 +109,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("lock_target"):
 		_toggle_lock()
 	if is_instance_valid(locked_target):
-		if locked_target.is_queued_for_deletion() or global_position.distance_to(locked_target.global_position) > 18.0:
+		if locked_target.is_queued_for_deletion() or not locked_target.is_in_group("enemies") or global_position.distance_to(locked_target.global_position) > 18.0:
 			locked_target = null
 
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -208,10 +208,10 @@ func apply_impact(direction: Vector3, force: float) -> void:
 	knockback_velocity += flat * force
 
 func receive_damage(amount: float, impact: Vector3 = Vector3.ZERO) -> void:
-	if impact.length() > 0.01:
-		apply_impact(impact, 5.0)
 	if dodge_timer > 0.0 or hurt_timer > 0.0:
 		return
+	if impact.length() > 0.01:
+		apply_impact(impact, 5.0)
 	health = maxf(0.0, health - amount)
 	hurt_timer = 0.45
 	if health <= 0.0:
