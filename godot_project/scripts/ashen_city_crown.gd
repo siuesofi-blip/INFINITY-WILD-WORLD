@@ -81,7 +81,7 @@ func _build_processional_gate() -> void:
 	gate.position = Vector3(0, 0, 37)
 	add_child(gate)
 	for side in [-1.0, 1.0]:
-		var x := side * 10.0
+		var x: float = float(side) * 10.0
 		_box(gate, "GatePier", Vector3(x, 6.0, 0), Vector3(4.2, 12.0, 4.8), dark_stone, true)
 		_box(gate, "PierFoot", Vector3(x, 0.65, 0), Vector3(5.2, 1.3, 5.8), pale_stone)
 		_box(gate, "PierCapital", Vector3(x, 12.1, 0), Vector3(5.4, 1.0, 5.9), bronze)
