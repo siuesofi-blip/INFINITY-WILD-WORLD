@@ -233,7 +233,7 @@ func _build_ash_particles() -> void:
 	fleck_material.albedo_color = Color(0.48, 0.45, 0.40, 0.32)
 	fleck_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fleck.material = fleck_material
-	ash.draw_pass_1 = fleck
+	ash.mesh = fleck
 	ash.position = Vector3(0, 2.0, -22.0)
 	add_child(ash)
 
