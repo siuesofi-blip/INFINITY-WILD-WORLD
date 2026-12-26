@@ -89,6 +89,59 @@ func _build_creature() -> void:
 	skin.roughness = 0.9
 	visual.material_override = skin
 	add_child(visual)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.24 if is_boss else 0.17
+	head_mesh.height = 0.48 if is_boss else 0.34
+	head.mesh = head_mesh
+	head.position.y = body_height * 0.49
+	var head_material := StandardMaterial3D.new()
+	head_material.albedo_color = Color(0.075, 0.055, 0.05) if is_boss else skin_color.lightened(0.08)
+	head_material.roughness = 0.82
+	head.material_override = head_material
+	visual.add_child(head)
+	var armor_material := StandardMaterial3D.new()
+	armor_material.albedo_color = Color(0.19, 0.15, 0.11) if is_boss else skin_color.darkened(0.22)
+	armor_material.metallic = 0.78
+	armor_material.roughness = 0.34
+	for side in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var arm_mesh := CapsuleMesh.new()
+		arm_mesh.radius = 0.16 if is_boss else 0.105
+		arm_mesh.height = 0.86 if is_boss else 0.62
+		arm.mesh = arm_mesh
+		arm.position = Vector3(side * body_radius * 1.22, -0.02, 0.0)
+		arm.rotation.z = side * 0.12
+		arm.material_override = armor_material
+		visual.add_child(arm)
+		var shoulder := MeshInstance3D.new()
+		var shoulder_mesh := SphereMesh.new()
+		shoulder_mesh.radius = 0.24 if is_boss else 0.15
+		shoulder_mesh.height = 0.30 if is_boss else 0.20
+		shoulder.mesh = shoulder_mesh
+		shoulder.position = Vector3(side * body_radius * 1.28, 0.30, 0.0)
+		shoulder.material_override = armor_material
+		visual.add_child(shoulder)
+		var leg := MeshInstance3D.new()
+		var leg_mesh := CapsuleMesh.new()
+		leg_mesh.radius = 0.18 if is_boss else 0.12
+		leg_mesh.height = 0.82 if is_boss else 0.68
+		leg.mesh = leg_mesh
+		leg.position = Vector3(side * (0.22 if is_boss else 0.15), -0.82 if is_boss else -0.66, 0.02)
+		leg.material_override = armor_material
+		visual.add_child(leg)
+	var weapon := MeshInstance3D.new()
+	var weapon_mesh := BoxMesh.new()
+	weapon_mesh.size = Vector3(0.085 if is_boss else 0.055, 1.05 if is_boss else 0.68, 0.065)
+	weapon.mesh = weapon_mesh
+	weapon.position = Vector3(body_radius * 1.65, -0.02, -0.32)
+	weapon.rotation.x = -0.18
+	var weapon_material := StandardMaterial3D.new()
+	weapon_material.albedo_color = Color(0.46, 0.43, 0.38)
+	weapon_material.metallic = 0.94
+	weapon_material.roughness = 0.23
+	weapon.material_override = weapon_material
+	visual.add_child(weapon)
 	var eye_mat := StandardMaterial3D.new()
 	eye_mat.albedo_color = eye_color
 	eye_mat.emission_enabled = true

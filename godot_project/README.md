@@ -16,7 +16,8 @@ This is the native Godot project in the godot_project folder. The older browser 
 - Soul rewards, three hidden lore relics with persistent one-time collection, three persistent collectible supplies (healing herb, ember shard and soul cache), saved pickup state and a recoverable dropped-souls orb after death.
 - Visible target-lock marker attached to the selected enemy and compact two-row touch controls with a responsive center-aligned boss HUD.
 - Heavy attacks, timed parry with enemy stagger, three healing potions and a regenerating ember spell; keyboard and touch actions.
-- More defined procedural SOFIAN silhouette with arms, legs, shoulder armor and a sword hilt; enemy silhouettes and emissive eyes vary by archetype.
+- More defined procedural SOFIAN silhouette with chest plate, waist guard, boots, arms, legs, shoulder armor and sword; enemies now have separate heads, arms, shoulder plates, legs and weapons with archetype-specific materials.
+- Low-density drifting ash particles and colored point lights at the rest shrine and forgotten crypt; HUD tracks the three persistent lore memories.
 - Procedural locomotion cycles, dodge lean and light/heavy sword swing motion for SOFIAN; idle/movement motion for enemies.
 - Fixed the sword grip material reference to use its own local material.
 - Twelve lightweight rigid-body props (crates/barrels) that can be pushed by weapon strikes.

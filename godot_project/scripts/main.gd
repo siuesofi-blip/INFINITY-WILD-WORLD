@@ -13,6 +13,7 @@ var health_bar: ProgressBar
 var stamina_bar: ProgressBar
 var mana_bar: ProgressBar
 var souls_label: Label
+var relics_label: Label
 var checkpoint_near := false
 var stage_exit_near := false
 var boss_defeated := false
@@ -58,6 +59,7 @@ func _process(_delta: float) -> void:
 			title.text = "حارس المقبرة — المرحلة الثانية" if boss.phase_two else "حارس المقبرة"
 	if souls_label and is_instance_valid(player):
 		souls_label.text = "الأرواح: %d   |   جرعات: %d   |   السيف: +%d" % [player.souls, player.potions, player.weapon_level]
+		relics_label.text = "الذكريات: %d / 3" % player.collected_relics.size()
 	if checkpoint_near and Input.is_action_just_pressed("interact"):
 		_rest_at_checkpoint()
 	if checkpoint_near and Input.is_action_just_pressed("upgrade_weapon"):
@@ -122,6 +124,7 @@ func _build_environment() -> void:
 		if Vector2(x, z).length() > 8.0:
 			_make_dead_tree(Vector3(x, 0, z), i)
 	_build_graveyard_details()
+	_build_ash_particles()
 	_build_first_stage_path()
 	_build_checkpoint()
 	_build_physics_props()
@@ -202,6 +205,37 @@ func _build_graveyard_details() -> void:
 	ash_instances.name = "WindblownAshPatches"
 	ash_instances.multimesh = ash_fields
 	add_child(ash_instances)
+
+func _build_ash_particles() -> void:
+	var ash := CPUParticles3D.new()
+	ash.name = "DriftingAsh"
+	ash.amount = 34
+	ash.lifetime = 7.0
+	ash.preprocess = 3.0
+	ash.speed_scale = 0.42
+	ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	ash.emission_box_extents = Vector3(72.0, 5.0, 72.0)
+	ash.direction = Vector3(-0.7, 0.12, -0.25)
+	ash.spread = 38.0
+	ash.gravity = Vector3(0.0, 0.04, 0.0)
+	ash.initial_velocity_min = 0.12
+	ash.initial_velocity_max = 0.48
+	ash.scale_amount_min = 0.025
+	ash.scale_amount_max = 0.065
+	ash.color = Color(0.46, 0.43, 0.38, 0.34)
+	var fleck := SphereMesh.new()
+	fleck.radius = 0.08
+	fleck.height = 0.12
+	fleck.radial_segments = 5
+	fleck.rings = 3
+	var fleck_material := StandardMaterial3D.new()
+	fleck_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fleck_material.albedo_color = Color(0.48, 0.45, 0.40, 0.32)
+	fleck_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fleck.material = fleck_material
+	ash.draw_pass_1 = fleck
+	ash.position = Vector3(0, 2.0, -22.0)
+	add_child(ash)
 
 func _build_physics_props() -> void:
 	# A small number of simulated props keeps mobile physics affordable.
@@ -350,6 +384,9 @@ func _build_ui() -> void:
 	souls_label = Label.new()
 	souls_label.text = "الأرواح: 0"
 	stack.add_child(souls_label)
+	relics_label = Label.new()
+	relics_label.text = "الذكريات: 0 / 3"
+	stack.add_child(relics_label)
 	message_label = Label.new()
 	message_label.text = "غابة الرماد — اعثر على حارس المقبرة"
 	message_label.position = Vector2(18, 142)
@@ -478,6 +515,12 @@ func _build_checkpoint() -> void:
 	ember.emission = Color(0.9, 0.12, 0.015)
 	flame.material_override = ember
 	shrine.add_child(flame)
+	var shrine_light := OmniLight3D.new()
+	shrine_light.light_color = Color(1.0, 0.24, 0.06)
+	shrine_light.light_energy = 1.45
+	shrine_light.omni_range = 8.0
+	shrine_light.position.y = 0.9
+	shrine.add_child(shrine_light)
 	add_child(shrine)
 	var trigger := Area3D.new()
 	trigger.position = Vector3(0, 0.8, 5.0)
@@ -677,6 +720,12 @@ func _build_stage_landmarks() -> void:
 		pillar_collision.shape = pillar_shape
 		pillar_body.add_child(pillar_collision)
 		crypt.add_child(pillar_body)
+	var crypt_light := OmniLight3D.new()
+	crypt_light.light_color = Color(0.08, 0.42, 0.62)
+	crypt_light.light_energy = 1.0
+	crypt_light.omni_range = 9.0
+	crypt_light.position = Vector3(0, 2.0, -1.0)
+	crypt.add_child(crypt_light)
 	var lintel := MeshInstance3D.new()
 	var lintel_box := BoxMesh.new()
 	lintel_box.size = Vector3(6.3, 0.8, 1.25)

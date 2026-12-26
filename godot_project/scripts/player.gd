@@ -95,6 +95,32 @@ func _build_body() -> void:
 	cloth.roughness = 0.96
 	cloak.material_override = cloth
 	visual.add_child(cloak)
+	var chest_plate := MeshInstance3D.new()
+	var chest_mesh := BoxMesh.new()
+	chest_mesh.size = Vector3(0.52, 0.68, 0.13)
+	chest_plate.mesh = chest_mesh
+	chest_plate.position = Vector3(0, 1.18, -0.315)
+	var plate_material := StandardMaterial3D.new()
+	plate_material.albedo_color = Color(0.13, 0.15, 0.17)
+	plate_material.metallic = 0.92
+	plate_material.roughness = 0.24
+	chest_plate.material_override = plate_material
+	visual.add_child(chest_plate)
+	var waist_guard := MeshInstance3D.new()
+	var waist_mesh := BoxMesh.new()
+	waist_mesh.size = Vector3(0.62, 0.16, 0.24)
+	waist_guard.mesh = waist_mesh
+	waist_guard.position = Vector3(0, 0.72, -0.015)
+	waist_guard.material_override = armor
+	visual.add_child(waist_guard)
+	for side in [-1.0, 1.0]:
+		var boot := MeshInstance3D.new()
+		var boot_mesh := BoxMesh.new()
+		boot_mesh.size = Vector3(0.31, 0.22, 0.43)
+		boot.mesh = boot_mesh
+		boot.position = Vector3(side * 0.19, 0.12, -0.06)
+		boot.material_override = armor
+		visual.add_child(boot)
 	for side in [-1.0, 1.0]:
 		var arm := MeshInstance3D.new()
 		var arm_mesh := CapsuleMesh.new()
