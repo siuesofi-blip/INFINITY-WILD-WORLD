@@ -39,6 +39,8 @@ jobs:
             echo "Godot import reported script or resource errors."
             exit 1
           fi
+      - name: Test save data preservation
+        run: godot --headless --path godot_project --script tests/save_persistence_test.gd
       - name: Launch main scene headlessly
         shell: bash
         run: |

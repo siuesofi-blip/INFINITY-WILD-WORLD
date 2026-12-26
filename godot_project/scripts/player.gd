@@ -558,6 +558,13 @@ func _on_lost_souls_body_entered(body: Node3D) -> void:
 
 func _save_progress() -> void:
 	var config := ConfigFile.new()
+	# Preserve world-level progress written by main.gd (boss and stage completion).
+	# Never replace a damaged existing save with a partial player-only save.
+	if FileAccess.file_exists("user://infinity_save.cfg"):
+		var load_error := config.load("user://infinity_save.cfg")
+		if load_error != OK:
+			push_warning("Could not read existing save; refusing to overwrite it: %s" % load_error)
+			return
 	config.set_value("progress", "checkpoint", checkpoint_position)
 	config.set_value("progress", "health", health)
 	config.set_value("progress", "souls", souls)
