@@ -4,7 +4,7 @@ This is the native Godot project in the godot_project folder. The older browser 
 
 ## Current first-stage foundation
 
-- Landscape 3D third-person scene for the Ash Forest and Guardian Graveyard.
+- Landscape 3D third-person scene for the Ash Forest and Guardian Graveyard, with full-area ground collision and invisible boundary walls to prevent falling out of the playable region.
 - Expanded 180×180 ash-forest ground, scattered ruins, dead trees, crypt entrance, watchtower and ritual monoliths.
 - Rest shrine interaction (keyboard E / touch button), full health/stamina/mana recovery, two-potion refill (up to five), save and enemy reset.
 - Three persistent sword upgrade tiers purchased with souls at the shrine; each tier improves melee damage and visibly refines the blade.

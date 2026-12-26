@@ -109,11 +109,12 @@ func _build_environment() -> void:
 	floor_body.add_child(floor_mesh)
 	var floor_collision := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(100, 0.5, 100)
+		box.size = Vector3(180, 0.5, 180)
 	floor_collision.shape = box
 	floor_collision.position.y = -0.25
 	floor_body.add_child(floor_collision)
 	add_child(floor_body)
+	_build_world_boundaries()
 
 	for i in range(34):
 		var angle := float(i) * TAU / 34.0
@@ -133,6 +134,28 @@ func _build_environment() -> void:
 	_build_stage_landmarks()
 	_build_lore_relics()
 
+
+func _build_world_boundaries() -> void:
+	var half_extent := 87.0
+	var wall_height := 8.0
+	var wall_thickness := 3.0
+	var walls := [
+		[Vector3(-half_extent, 0, 0), Vector3(wall_thickness, wall_height, 180.0)],
+		[Vector3(half_extent, 0, 0), Vector3(wall_thickness, wall_height, 180.0)],
+		[Vector3(0, 0, -half_extent), Vector3(180.0, wall_height, wall_thickness)],
+		[Vector3(0, 0, half_extent), Vector3(180.0, wall_height, wall_thickness)]
+	]
+	for wall_data in walls:
+		var wall := StaticBody3D.new()
+		wall.name = "InvisibleWorldBoundary"
+		wall.position = wall_data[0]
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = wall_data[1]
+		collision.shape = shape
+		collision.position.y = wall_height * 0.5
+		wall.add_child(collision)
+		add_child(wall)
 
 func _build_graveyard_details() -> void:
 	# MultiMesh keeps the extra cemetery dressing inexpensive on mobile GPUs.
