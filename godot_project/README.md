@@ -27,11 +27,11 @@ This is the native Godot project in the godot_project folder. The older browser 
 
 ## Honest development status
 
-This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are primitive placeholders; there are no final rigged models, animation sets, final sound design, full equipment inventory and weapon/armor progression or Android export yet. Godot is not installed in the authoring container. GitHub Actions now checks Godot import and runtime logs for script/resource errors and fails when those are found. Headless validation still does not replace visual gameplay testing or an Android device performance test.
+This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are procedural models rather than final rigged assets; skeletal animation sets, final sound design and a full equipment/armor inventory remain unfinished. Godot is not installed in the authoring container. GitHub Actions checks Godot import and runtime logs for script/resource errors and fails when those are found. The ARM64 debug APK export now succeeds, but headless validation does not replace visual gameplay testing or an Android device performance test.
 
 ## Android build
 
-An Android export preset targets ARM64 devices (Android 6.0+ minimum, API 34 target) and keeps the game offline. The Android Debug APK workflow builds an installable debug package and publishes it as a GitHub Actions artifact when the export environment is available. This is a debug build, not a Play Store release; it still requires device installation and real gameplay/performance testing.
+An Android ARM64 debug export preset is configured and the GitHub Actions pipeline now successfully builds an installable debug APK artifact. The APK is debug-signed and keeps the game offline. It is not a Play Store release and has not yet been installed or tested on a physical Android device.
 
 ## Run locally
 
@@ -41,10 +41,10 @@ An Android export preset targets ARM64 devices (Android 6.0+ minimum, API 34 tar
 
 ## Next first-stage priorities
 
-1. Verify and fix the scene in Godot, then capture genuine gameplay screenshots.
-2. Replace placeholder characters and enemies with properly rigged, licensed assets and animation state machines.
-3. Replace procedural placeholder art with licensed rigged character/environment assets and finish loot/inventory progression.
-4. Improve mobile HUD scaling, camera lock-on and performance presets.
-5. Package and test an Android build before calling the first stage complete.
+1. Install and test the Android debug APK on a physical phone; tune controls, camera and performance from real gameplay.
+2. Replace procedural characters and enemies with properly rigged, licensed assets and animation state machines.
+3. Finish equipment/armor inventory, loot progression, sound design and stage polish.
+4. Capture genuine gameplay screenshots after visual testing in Godot.
+5. Rebuild and verify the final Android package before calling the first stage complete.
 
 Only the Ash Forest and Guardian Graveyard are in scope until this first stage is finished.
