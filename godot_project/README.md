@@ -4,7 +4,7 @@ This is the native Godot project in the godot_project folder. The older browser 
 
 ## Current first-stage foundation
 
-- Landscape 3D third-person scene for the Ash Forest and Guardian Graveyard, with full-area ground collision and invisible boundary walls to prevent falling out of the playable region.
+- Fixed landscape-only Android orientation (Godot SCREEN_LANDSCAPE, not sensor/auto-rotate) with a 1280×720 viewport; portrait rotation is disabled. Third-person Ash Forest and Guardian Graveyard scene with full-area ground collision and invisible boundary walls.
 - Expanded 180×180 ash-forest ground, scattered ruins, dead trees, crypt entrance, watchtower and ritual monoliths.
 - Rest shrine interaction (keyboard E / touch button), full health/stamina/mana recovery, two-potion refill (up to five), save and enemy reset.
 - Three persistent sword upgrade tiers and three armor upgrade tiers purchased with souls at the shrine; sword tiers improve melee damage while armor tiers reduce incoming damage. Both equipment appearances restore correctly after loading a save.
@@ -29,6 +29,10 @@ This is the native Godot project in the godot_project folder. The older browser 
 ## Honest development status
 
 This is still an early playable foundation, not a finished or visually polished game. Character and enemy visuals are procedural models rather than final rigged assets; skeletal animation sets, final sound design and a full equipment/armor inventory remain unfinished. Godot is not installed in the authoring container. GitHub Actions checks Godot import and runtime logs for script/resource errors and fails when those are found. The ARM64 debug APK export now succeeds, but headless validation does not replace visual gameplay testing or an Android device performance test.
+
+## Display orientation
+
+The Android app is locked to landscape using `display/window/handheld/orientation=0` (`SCREEN_LANDSCAPE`). This is a fixed orientation, not a sensor-based orientation, so rotating the phone will not switch the game to portrait.
 
 ## Android build
 

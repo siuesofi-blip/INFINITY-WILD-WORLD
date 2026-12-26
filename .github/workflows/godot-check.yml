@@ -17,6 +17,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Enforce fixed landscape orientation
+        shell: bash
+        run: |
+          grep -Fxq 'window/handheld/orientation=0' godot_project/project.godot || { echo 'Android orientation must be fixed landscape (SCREEN_LANDSCAPE=0).'; exit 1; }
+          width=$(sed -n 's/^window\/size\/viewport_width=//p' godot_project/project.godot)
+          height=$(sed -n 's/^window\/size\/viewport_height=//p' godot_project/project.godot)
+          test -n "$width" && test -n "$height" && test "$width" -gt "$height" || { echo 'Game viewport must be landscape (width > height).'; exit 1; }
       - name: Install Godot 4.3
         uses: chickensoft-games/setup-godot@v2
         with:
