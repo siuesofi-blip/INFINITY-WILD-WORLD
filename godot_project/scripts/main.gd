@@ -310,7 +310,7 @@ func _build_ashen_city() -> void:
 		var location := Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		if location.z < -10.0 and abs(location.x) < 17.0:
 			continue
-		_create_ashen_house(city, location, atan2(-location.x, -location.z), i, plaster, roof_mat, timber, gold, window_glow, dark_stone)
+		_create_ashen_asset_house(city, location, atan2(-location.x, -location.z), i)
 	_build_ashen_cathedral(city, dark_stone, wall_stone, roof_mat, gold, window_glow, ember)
 	_build_ashen_keep(city, dark_stone, roof_mat, gold, window_glow)
 
@@ -447,6 +447,38 @@ func _build_ashen_city() -> void:
 		brazier.add_child(glow)
 		city.add_child(brazier)
 
+func _create_ashen_asset_house(parent: Node3D, location: Vector3, facing: float, index: int) -> void:
+	# Alternate two textured CC0 building assets to avoid the old primitive house shells.
+	var asset_path := "res://assets/environment/medieval_house.glb" if index % 4 != 0 else "res://assets/environment/gothic_mansion.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("Missing licensed city building asset: " + asset_path)
+		return
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_error("City building GLB could not be imported: " + asset_path)
+		return
+	var building := packed.instantiate() as Node3D
+	if building == null:
+		push_error("City building root is not Node3D: " + asset_path)
+		return
+	building.name = "AshenRealBuilding_%02d" % index
+	building.position = location
+	building.rotation.y = facing
+	var scale_factor := 5.0 if index % 4 != 0 else 4.8
+	building.scale = Vector3.ONE * scale_factor
+	parent.add_child(building)
+	var blocker := StaticBody3D.new()
+	blocker.name = "AshenRealBuildingCollision_%02d" % index
+	blocker.position = location
+	blocker.rotation.y = facing
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(8.8, 10.0, 7.5) if index % 4 != 0 else Vector3(9.5, 9.0, 8.5)
+	collision.shape = shape
+	collision.position.y = shape.size.y * 0.5
+	blocker.add_child(collision)
+	parent.add_child(blocker)
+
 func _create_ashen_house(parent: Node3D, location: Vector3, facing: float, index: int, plaster: Material, roof_mat: Material, timber: Material, gold: Material, window_glow: Material, dark_stone: Material) -> void:
 	var house := Node3D.new()
 	house.name = "GothicStoneHouse_%02d" % index
@@ -563,43 +595,34 @@ func _build_ashen_cathedral(parent: Node3D, _stone: Material, _trim: Material, _
 	parent.add_child(blocker)
 
 
-func _build_ashen_keep(parent: Node3D, stone: Material, roof: Material, trim: Material, glass: Material) -> void:
-	var keep := Node3D.new()
-	keep.name = "TheAshenKeep"
-	keep.position = Vector3(20.0, 0, 9.0)
-	var base := BoxMesh.new()
-	base.size = Vector3(18.0, 2.0, 16.0)
-	_city_mesh(keep, base, Vector3(0, 1.0, 0), trim, "KeepTerrace")
-	_city_wall(keep, Vector3(0, 8.0, 0), Vector3(14.0, 12.0, 12.0), stone, "KeepGreatHall")
-	for side in [-1.0, 1.0]:
-		for depth in [-1.0, 1.0]:
-			var tower := CylinderMesh.new()
-			tower.top_radius = 2.0
-			tower.bottom_radius = 2.6
-			tower.height = 19.0
-			_city_mesh(keep, tower, Vector3(side * 6.0, 9.5, depth * 5.0), stone, "KeepCornerTower")
-			var crown := CylinderMesh.new()
-			crown.top_radius = 0.0
-			crown.bottom_radius = 2.8
-			crown.height = 6.5
-			_city_mesh(keep, crown, Vector3(side * 6.0, 22.0, depth * 5.0), roof, "KeepTowerRoof")
-			var finial := SphereMesh.new()
-			finial.radius = 0.3
-			finial.height = 0.6
-			_city_mesh(keep, finial, Vector3(side * 6.0, 25.3, depth * 5.0), trim, "KeepFinial")
-	# Crown wall and a single monumental gate.
-	for x in range(-6, 7, 2):
-		var merlon := BoxMesh.new()
-		merlon.size = Vector3(0.8, 1.2, 0.9)
-		_city_mesh(keep, merlon, Vector3(float(x), 14.6, -6.0), trim, "KeepCrenellation")
-	var gate := BoxMesh.new()
-	gate.size = Vector3(3.0, 5.2, 0.35)
-	_city_mesh(keep, gate, Vector3(0, 3.0, -6.2), roof, "KeepIronboundGate")
-	for side in [-1.0, 1.0]:
-		var slit := BoxMesh.new()
-		slit.size = Vector3(0.18, 3.0, 0.08)
-		_city_mesh(keep, slit, Vector3(side * 4.5, 9.0, -6.12), glass, "KeepArrowSlit")
+func _build_ashen_keep(parent: Node3D, _stone: Material, _roof: Material, _trim: Material, _glass: Material) -> void:
+	# A textured gothic landmark replaces the old cylinder-and-box placeholder keep.
+	var asset_path := "res://assets/environment/gothic_mansion.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("Missing licensed Gothic Mansion asset: " + asset_path)
+		return
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_error("Gothic Mansion GLB could not be imported as a PackedScene.")
+		return
+	var keep := packed.instantiate() as Node3D
+	if keep == null:
+		push_error("Gothic Mansion root is not Node3D.")
+		return
+	keep.name = "TheAshenKeep_RealAsset"
+	keep.position = Vector3(20.0, 0.0, 9.0)
+	keep.scale = Vector3.ONE * 7.5
 	parent.add_child(keep)
+	var blocker := StaticBody3D.new()
+	blocker.name = "AshenKeepCollision"
+	blocker.position = Vector3(20.0, 0.0, 9.0)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(14.7, 13.2, 13.1)
+	collision.shape = shape
+	collision.position.y = 6.6
+	blocker.add_child(collision)
+	parent.add_child(blocker)
 
 
 func _create_city_resident(parent: Node3D, resident_name: String, role: String, at: Vector3, cloth_color: Color, dialogue: String, metal_material: Material, glow_material: Material) -> void:
