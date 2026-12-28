@@ -530,98 +530,37 @@ func _create_ashen_house(parent: Node3D, location: Vector3, facing: float, index
 	parent.add_child(house)
 
 
-func _build_ashen_cathedral(parent: Node3D, stone: Material, trim: Material, roof: Material, metal: Material, glass: Material, fire: Material) -> void:
-	var cathedral := Node3D.new()
-	cathedral.name = "TheAshenCathedral"
-	cathedral.position = Vector3(0, 0, -19.0)
-	# Broad raised plinth and cruciform nave.
-	var plinth := BoxMesh.new()
-	plinth.size = Vector3(24.0, 0.9, 30.0)
-	_city_mesh(cathedral, plinth, Vector3(0, 0.45, 0), stone, "CathedralFoundation")
-	_city_wall(cathedral, Vector3(0, 7.2, 0), Vector3(15.0, 13.0, 25.0), stone, "CathedralNave")
-	_city_wall(cathedral, Vector3(0, 7.0, -1.0), Vector3(23.0, 11.0, 8.0), stone, "CathedralTransept")
-	# Tall side aisles and flying buttresses make the silhouette unmistakably gothic.
-	for side in [-1.0, 1.0]:
-		for bay in range(5):
-			var z := -10.0 + float(bay) * 5.0
-			var buttress := BoxMesh.new()
-			buttress.size = Vector3(1.5, 10.0, 1.8)
-			_city_mesh(cathedral, buttress, Vector3(side * 8.0, 5.0, z), trim, "CathedralButtress")
-			var cap := BoxMesh.new()
-			cap.size = Vector3(2.0, 0.7, 2.2)
-			_city_mesh(cathedral, cap, Vector3(side * 8.0, 10.1, z), metal, "ButtressCrown")
-			var lancet := BoxMesh.new()
-			lancet.size = Vector3(0.16, 4.2, 0.75)
-			_city_mesh(cathedral, lancet, Vector3(side * 7.58, 8.0, z), glass, "StainedGlassLancet")
-	# Steep roof planes and ribbed ridge.
-	var roof_a := BoxMesh.new()
-	roof_a.size = Vector3(9.0, 0.75, 27.0)
-	var roof_a_mesh := _city_mesh(cathedral, roof_a, Vector3(-3.7, 14.1, 0), roof, "NaveSlateRoofLeft")
-	roof_a_mesh.rotation.z = -0.55
-	var roof_b := BoxMesh.new()
-	roof_b.size = Vector3(9.0, 0.75, 27.0)
-	var roof_b_mesh := _city_mesh(cathedral, roof_b, Vector3(3.7, 14.1, 0), roof, "NaveSlateRoofRight")
-	roof_b_mesh.rotation.z = 0.55
-	var ridge := BoxMesh.new()
-	ridge.size = Vector3(0.55, 0.55, 27.0)
-	_city_mesh(cathedral, ridge, Vector3(0, 16.4, 0), metal, "NaveRidge")
-	# West facade, rose window, portal and twin bell towers.
-	var facade := BoxMesh.new()
-	facade.size = Vector3(17.0, 15.0, 1.8)
-	_city_mesh(cathedral, facade, Vector3(0, 7.5, 13.0), stone, "WestFacade")
-	var rose := TorusMesh.new()
-	rose.inner_radius = 1.45
-	rose.outer_radius = 1.85
-	rose.rings = 12
-	rose.ring_segments = 24
-	var rose_mesh := _city_mesh(cathedral, rose, Vector3(0, 11.0, 13.98), metal, "RoseWindowFrame")
-	rose_mesh.rotation.x = PI * 0.5
-	var rose_glass := CylinderMesh.new()
-	rose_glass.top_radius = 1.45
-	rose_glass.bottom_radius = 1.45
-	rose_glass.height = 0.12
-	var glass_mesh := _city_mesh(cathedral, rose_glass, Vector3(0, 11.0, 13.8), glass, "RoseStainedGlass")
-	glass_mesh.rotation.x = PI * 0.5
-	for side in [-1.0, 1.0]:
-		var tower := Node3D.new()
-		tower.position = Vector3(side * 9.0, 0, 13.0)
-		var shaft := CylinderMesh.new()
-		shaft.top_radius = 2.1
-		shaft.bottom_radius = 2.8
-		shaft.height = 17.0
-		_city_mesh(tower, shaft, Vector3(0, 8.5, 0), stone, "BellTowerShaft")
-		var belfry := CylinderMesh.new()
-		belfry.top_radius = 2.5
-		belfry.bottom_radius = 2.5
-		belfry.height = 2.4
-		_city_mesh(tower, belfry, Vector3(0, 18.2, 0), trim, "BelfryCrown")
-		var spire := CylinderMesh.new()
-		spire.top_radius = 0.0
-		spire.bottom_radius = 2.7
-		spire.height = 9.5
-		_city_mesh(tower, spire, Vector3(0, 24.0, 0), roof, "BellTowerSpire")
-		var finial := SphereMesh.new()
-		finial.radius = 0.42
-		finial.height = 0.84
-		_city_mesh(tower, finial, Vector3(0, 29.0, 0), fire, "SpireFinial")
-		cathedral.add_child(tower)
-	# Entry stairs, flanking statues and brazier light.
-	for step in range(7):
-		var stair := BoxMesh.new()
-		stair.size = Vector3(8.0 + float(step) * 1.3, 0.28, 0.8)
-		_city_mesh(cathedral, stair, Vector3(0, 0.18 + float(step) * 0.28, 15.0 + float(step) * 0.75), trim, "CathedralEntryStep")
-	for side in [-1.0, 1.0]:
-		var statue := CapsuleMesh.new()
-		statue.radius = 0.55
-		statue.height = 3.4
-		_city_mesh(cathedral, statue, Vector3(side * 5.8, 2.2, 15.0), metal, "CathedralSentinel")
-	var altar_glow := OmniLight3D.new()
-	altar_glow.light_color = Color(0.35, 0.46, 0.78)
-	altar_glow.light_energy = 1.1
-	altar_glow.omni_range = 22.0
-	altar_glow.position = Vector3(0, 10.0, 10.0)
-	cathedral.add_child(altar_glow)
+func _build_ashen_cathedral(parent: Node3D, _stone: Material, _trim: Material, _roof: Material, _metal: Material, _glass: Material, _fire: Material) -> void:
+	# Use a real textured GLB landmark when the licensed asset is present.
+	# The asset is CC0 and is fetched by CI; local editor users can add the same file.
+	var asset_path := "res://assets/environment/gothic_stone_cathedral.glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("Missing licensed cathedral asset: " + asset_path + ". Add the GLB from the asset manifest.")
+		return
+	var asset_scene := load(asset_path) as PackedScene
+	if asset_scene == null:
+		push_error("Cathedral GLB exists but could not be imported as a PackedScene.")
+		return
+	var cathedral := asset_scene.instantiate() as Node3D
+	if cathedral == null:
+		push_error("Cathedral GLB root is not a Node3D.")
+		return
+	cathedral.name = "TheAshenCathedral_RealAsset"
+	cathedral.position = Vector3(0.0, 0.0, -19.0)
+	cathedral.scale = Vector3.ONE * 15.0
 	parent.add_child(cathedral)
+
+	# A simple non-visible blocker prevents walking through the static landmark.
+	var blocker := StaticBody3D.new()
+	blocker.name = "CathedralCollision"
+	blocker.position = Vector3(0.0, 0.0, -19.0)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(22.5, 27.0, 23.0)
+	collision.shape = shape
+	collision.position = Vector3(0.0, 13.5, 0.0)
+	blocker.add_child(collision)
+	parent.add_child(blocker)
 
 
 func _build_ashen_keep(parent: Node3D, stone: Material, roof: Material, trim: Material, glass: Material) -> void:
