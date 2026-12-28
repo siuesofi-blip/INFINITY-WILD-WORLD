@@ -17,16 +17,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Fetch licensed CC0 cathedral asset
+      - name: Fetch licensed CC0 city environment assets
         shell: bash
         run: |
           mkdir -p godot_project/assets/environment
-          curl --fail --location --retry 3 --retry-all-errors \
-            "https://mint.gg/free-3d-models/download/gothic-stone-cathedral.glb" \
-            --output godot_project/assets/environment/gothic_stone_cathedral.glb
-          test -s godot_project/assets/environment/gothic_stone_cathedral.glb
-          test "$(head -c 4 godot_project/assets/environment/gothic_stone_cathedral.glb)" = "glTF"
-          sha256sum godot_project/assets/environment/gothic_stone_cathedral.glb
+          fetch_glb() {
+            local url="$1"
+            local output="$2"
+            curl --fail --location --retry 3 --retry-all-errors "$url" --output "$output"
+            test -s "$output"
+            test "$(head -c 4 "$output")" = "glTF"
+            sha256sum "$output"
+          }
+          fetch_glb "https://mint.gg/free-3d-models/download/gothic-stone-cathedral.glb" "godot_project/assets/environment/gothic_stone_cathedral.glb"
+          fetch_glb "https://mint.gg/free-3d-models/download/medieval-house.glb" "godot_project/assets/environment/medieval_house.glb"
+          fetch_glb "https://mint.gg/free-3d-models/download/gothic-mansion.glb" "godot_project/assets/environment/gothic_mansion.glb"
       - name: Enforce fixed landscape orientation
         shell: bash
         run: |
